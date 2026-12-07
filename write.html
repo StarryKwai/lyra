@@ -107,6 +107,11 @@ try { var t = (JSON.parse(localStorage.getItem('lyra/ui') || '{}') || {}).theme;
       <div class="doc-head" id="docHead">
         <input id="docTitle" class="doc-title" placeholder="无题" spellcheck="false">
         <div class="doc-meta" id="docMeta"></div>
+        <!-- 播种的那篇示例：标题下面明说一句。改名之后这条就不再出现 -->
+        <p class="doc-sample" id="docSample" hidden>
+          <span class="ds-tag">示例</span>
+          <span>这是一篇示例文章，用来演示段落、引文、分场号与注释的排版。可以直接改写，也可以整篇删掉。</span>
+        </p>
       </div>
 
       <div id="editor" class="editor" contenteditable="true" spellcheck="false" role="textbox" aria-multiline="true"></div>

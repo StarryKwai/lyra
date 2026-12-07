@@ -204,6 +204,12 @@ body.focus .topbar .sn-sep { opacity: 0; pointer-events: none; }
 .work-item.on { background: var(--soft); color: var(--ink); }
 .work-item.on .w-title { font-weight: 500; }
 .w-title { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* 作品行里的「示例」小标：只在播种的那篇上出现，占位 18px 左右，不挤标题 */
+.w-tag {
+  flex: 0 0 auto; font-size: 9.5px; letter-spacing: .08em; line-height: 1.5;
+  padding: 0 4px; border-radius: 3px;
+  color: var(--accent); border: 1px solid var(--line);
+}
 .w-count { font-size: 10px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .rail-foot { margin-top: auto; display: flex; flex-direction: column; gap: 2px; padding-top: 12px; border-top: 1px solid var(--line); }
 .linkbtn {
@@ -241,6 +247,22 @@ body.focus .topbar .sn-sep { opacity: 0; pointer-events: none; }
 .doc-meta {
   margin-top: 10px; font-size: 11.5px; color: var(--muted);
   display: flex; gap: 10px; letter-spacing: .04em;
+}
+
+/* 示例文章的那一条说明：站点里「左边一道细线」就是旁注的样子（引文、注释都这么长），
+   所以这儿也用同一套，不再另起一个方框。名字改掉之后脚本会把这条收起来。 */
+.doc-sample {
+  display: flex; align-items: flex-start; gap: 9px;
+  margin: 14px 0 0; padding: 3px 0 3px 12px;
+  border-left: 2px solid var(--line);
+  font-family: var(--serif); font-size: 11.5px; line-height: 1.95;
+  letter-spacing: .03em; color: var(--muted);
+}
+.ds-tag {
+  flex: 0 0 auto; margin-top: 4px;
+  font-family: var(--sans); font-size: 10px; letter-spacing: .12em; line-height: 1.7;
+  padding: 0 6px; border-radius: 4px;
+  color: var(--accent); background: var(--soft);
 }
 
 /* ---------- 写作区：一整篇连续文档 ---------- */

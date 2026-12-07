@@ -341,12 +341,24 @@ async function seedIfEmpty() {
   if (flag) return;
   await dbPut('meta', { key: 'seeded', at: now() });
   if (state.works.length) return;
-  const w = { id: uid(), slug: 'shan-zhong-yi-ri', title: '山中一日', author: '', createdAt: now(), updatedAt: now() };
+  const w = { id: uid(), slug: 'shan-zhong-yi-ri', title: '山中一日', author: '', createdAt: now(), updatedAt: now(), sample: true };
   const blocks = SEED.map((s) => ({ ...mkBlock(s.md, s.type), workId: w.id }));
   blocks.forEach((b, i) => (b.order = i));
   for (const b of blocks) await dbPut('blocks', b);
   await dbPut('works', w);
   state.works = [w];
+}
+
+/* 早期版本种下的那篇示例没有 sample 标记，按 slug 认一次补上。
+   slug 只在建这篇时写过（改名不会变），补完就写 meta 标记，此后不再动它 ——
+   用户把它改名当成自己的稿子，也不会被重新标成示例。 */
+async function markSample() {
+  if (await dbGet('meta', 'sampleTagged')) return;
+  await dbPut('meta', { key: 'sampleTagged', at: now() });
+  const w = state.works.find((x) => x.slug === 'shan-zhong-yi-ri' && !x.sample);
+  if (!w) return;
+  w.sample = true;
+  await dbPut('works', w);
 }
 
 /* ---------- load ---------- */
@@ -1328,6 +1340,9 @@ function renderMeta() {
   const d = new Date(w ? w.updatedAt : now());
   $('#docTitle').value = w ? w.title : '';
   $('#docMeta').textContent = `${n} 字 · 约 ${min} 分钟 · ${paras} 段 · 最后修改 ${d.toLocaleString('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })}`;
+  /* 示例文章：在标题下面明说一句，别让人以为这是自己写的、也不要因为「已经有稿子了」而不敢新建 */
+  const sm = $('#docSample');
+  if (sm) sm.hidden = !(w && w.sample);
 }
 
 /* ---------- 作品列表 ---------- */
@@ -1465,7 +1480,14 @@ function workItem(w) {
     + '<span class="w-move" title="移到别的项目">⇄</span><span class="w-del" title="移入回收站">✕</span>';
   li.querySelector('.w-title').textContent = w.title || '无题';
   li.querySelector('.w-count').textContent = w.id === state.workId ? totalWords() : '';
-  li.title = (w.title || '无题') + (w.groupId ? '' : ' · 未分类');
+  /* 列表里也要认得出来：这是那篇示例，不是你写的 */
+  if (w.sample) {
+    const tag = document.createElement('span');
+    tag.className = 'w-tag';
+    tag.textContent = '示例';
+    li.insertBefore(tag, li.querySelector('.w-count'));
+  }
+  li.title = (w.title || '无题') + (w.sample ? ' · 示例文章' : '') + (w.groupId ? '' : ' · 未分类');
 
   li.addEventListener('click', () => {
     if (w.id !== state.workId) openWork(w.id);
@@ -2605,6 +2627,14 @@ function bind() {
     if (!w) return;
     w.title = e.target.value;
     w.updatedAt = now();
+    /* 给它起了自己的名字，它就不是「示例」了。只在这第一次清标记，
+       并且直接收掉那条提示（不调 renderMeta，免得把光标顶到行尾）。 */
+    if (w.sample) {
+      w.sample = false;
+      dbPut('works', w);
+      const sm = $('#docSample');
+      if (sm) sm.hidden = true;
+    }
     scheduleSave();
     renderManuscript();
     renderWorks();
@@ -2845,15 +2875,14 @@ function bind() {
 
   window.addEventListener('beforeunload', () => { flush(); });
 
-  /* 标了 data-save-first 的站内链接（作品 / 仓库 / 使用说明）不再「点了就走」：
-     先等这一轮写库落地再跳。beforeunload 里那次 flush 是等不到 IndexedDB 写完的，
-     手机上写完最后一句立刻点「作品」，那几句就没了。 */
-  document.addEventListener('click', async (e) => {
-    const a = e.target instanceof Element ? e.target.closest('a[data-save-first]') : null;
-    if (!a || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || a.target === '_blank') return;
-    e.preventDefault();
-    try { await flush(); } catch (err) { console.error(err); }
-    location.href = a.getAttribute('href');
+  /* 手机端「使用说明 / 仓库」不在顶栏里（收进了 ☰ 抽屉），顶栏那段「先存再走」管不到，
+     这里补一份同样的：点抽屉里的站内入口，也等写库落地再跳。 */
+  document.querySelectorAll('.rail-nav a[href]').forEach((a) => {
+    a.addEventListener('click', (e) => {
+      if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+      e.preventDefault();
+      flush().finally(() => { location.href = a.getAttribute('href'); });
+    });
   });
 
   setInterval(() => {
@@ -2872,6 +2901,7 @@ function bind() {
   await seedIfEmpty();
   await loadWorks();
   await loadGroups();
+  await markSample();
   const wantId = new URLSearchParams(location.search).get('id');
   const target = (wantId && state.works.find((w) => w.id === wantId)) || state.works[0];
   if (target) {
