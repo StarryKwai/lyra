@@ -1,0 +1,223 @@
+/* 使用说明页：一页纸，六节。与仓库页同一套纸墨色（theme.css），
+   这里只排一条能从头读到尾的栏宽 —— 760 是汉字最佳行长，再宽眼睛就串行。 */
+
+* { box-sizing: border-box; }
+
+html { background: var(--paper); scroll-behavior: smooth; }
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--sans);
+  -webkit-font-smoothing: antialiased;
+  min-height: 100vh;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+}
+
+.guide-wrap { flex: 1 1 auto; display: flex; }
+
+.guide {
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 52px 34px 64px;
+  animation: gRise .5s cubic-bezier(.2, .7, .3, 1) both;
+}
+@keyframes gRise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+/* ---------- 抬头 ---------- */
+.g-eyebrow {
+  margin: 0 0 16px;
+  font-size: 9.5px; letter-spacing: .34em; color: var(--ink-faint);
+}
+.g-title {
+  margin: 0;
+  font-family: var(--serif); font-weight: 400;
+  font-size: clamp(28px, 2.6vw, 36px);
+  letter-spacing: .18em; line-height: 1.1;
+}
+.g-lead {
+  margin: 18px 0 0;
+  max-width: 34em;
+  font-family: var(--serif);
+  font-size: 13px; line-height: 2.10; letter-spacing: .02em;
+  color: var(--ink-dim);
+}
+
+/* ---------- 一节：编号在左，题与文在右 ---------- */
+.g-sec {
+  margin-top: 46px;
+  padding-top: 30px;
+  border-top: 1px solid var(--line-soft);
+}
+.g-head { display: flex; align-items: baseline; gap: 14px; }
+.g-num {
+  font-family: var(--mono);
+  font-size: 10px; letter-spacing: .16em;
+  color: var(--accent); opacity: .82;
+  font-variant-numeric: tabular-nums;
+  transform: translateY(-1px);
+}
+.g-h {
+  margin: 0;
+  font-family: var(--serif); font-weight: 400;
+  font-size: 18px; letter-spacing: .12em;
+}
+
+.g-p {
+  margin: 16px 0 0;
+  font-family: var(--serif);
+  font-size: 14px; line-height: 2.1; letter-spacing: .015em;
+  color: var(--ink);
+}
+.g-p + .g-p { margin-top: 10px; }
+.g-p em { font-style: normal; border-bottom: 1px solid var(--line); padding-bottom: 1px; }
+.g-p b { font-weight: 600; }
+.g-p .g-dim { color: var(--ink-faint); }
+.g-p a { color: inherit; border-bottom: 1px solid var(--line); }
+.g-p a:hover { border-bottom-color: var(--ink); }
+.g-p code, .g-list code, .g-note code {
+  font-family: var(--mono); font-size: .9em;
+  background: var(--panel); padding: .12em .38em; border-radius: 3px;
+  color: var(--ink-dim);
+}
+
+/* 两副面孔：小标题 + 一句解释 */
+.g-pair { margin: 16px 0 0; display: flex; flex-direction: column; gap: 10px; }
+.g-pair > div { display: flex; gap: 14px; align-items: baseline; }
+.g-pair dt {
+  flex: 0 0 auto; width: 3em;
+  font-family: var(--serif); font-size: 13px; letter-spacing: .14em;
+  color: var(--accent);
+}
+.g-pair dd {
+  margin: 0;
+  font-family: var(--serif); font-size: 13px; line-height: 2;
+  color: var(--ink-dim);
+}
+
+/* 条目：仓库解决的两件事 */
+.g-list {
+  margin: 14px 0 0; padding: 0;
+  list-style: none; counter-reset: gl;
+}
+.g-list li {
+  counter-increment: gl;
+  position: relative;
+  margin: 0 0 10px; padding-left: 26px;
+  font-family: var(--serif); font-size: 13.5px; line-height: 2.15;
+}
+.g-list li::before {
+  content: counter(gl);
+  position: absolute; left: 0; top: 0;
+  font-family: var(--mono); font-size: 9.5px;
+  color: var(--ink-faint);
+  padding-top: .5em;
+}
+.g-list b { font-weight: 600; }
+
+/* 一句提醒：压在节末，不占正文的位置 */
+.g-hint {
+  margin: 18px 0 0; padding: 12px 0 0 16px;
+  border-left: 1px solid var(--accent);
+  font-size: 11px; line-height: 1.95; color: var(--ink-dim);
+}
+.g-hint b { font-weight: 600; color: var(--ink); }
+
+/* 稿子存在哪：这块要能一眼看见 */
+.g-note {
+  margin: 20px 0 4px; padding: 20px 22px 20px 20px;
+  background: var(--panel);
+  border-left: 2px solid var(--accent);
+  border-radius: 0 4px 4px 0;
+}
+.g-note-h {
+  margin: 0 0 10px;
+  font-size: 9.5px; letter-spacing: .28em; color: var(--ink-faint);
+}
+.g-note p {
+  margin: 0;
+  font-family: var(--serif); font-size: 13px; line-height: 2.05;
+  color: var(--ink);
+}
+.g-note b { font-weight: 600; }
+.g-note .g-note-how { margin-top: 12px; color: var(--ink-dim); }
+.g-note .g-note-how b { color: var(--ink); }
+.g-note .g-note-how span { display: block; font-size: 12px; color: var(--ink-faint); }
+
+/* 键位表 */
+.g-keys {
+  margin: 18px 0 0;
+  display: grid; gap: 1px;
+  background: var(--line-soft);
+  border-top: 1px solid var(--line-soft);
+  border-bottom: 1px solid var(--line-soft);
+}
+.g-keys > div {
+  display: flex; align-items: baseline; gap: 18px;
+  padding: 10px 2px;
+  background: var(--paper);
+}
+.g-keys dt { flex: 0 0 92px; display: flex; gap: 3px; }
+.g-keys dd {
+  margin: 0;
+  font-family: var(--serif); font-size: 12.5px; line-height: 1.9;
+  color: var(--ink-dim);
+}
+kbd {
+  font-family: var(--mono); font-size: 9.5px; line-height: 1;
+  padding: 4px 5px 3px;
+  border: 1px solid var(--line); border-bottom-width: 2px;
+  border-radius: 4px;
+  color: var(--ink-dim);
+  background: var(--panel);
+  white-space: nowrap;
+}
+
+/* 收尾 */
+.g-end {
+  margin: 54px 0 0;
+  font-family: var(--serif);
+  font-size: 13px; line-height: 2.1; letter-spacing: .03em;
+  color: var(--ink-dim);
+}
+.g-actions {
+  margin: 22px 0 0;
+  display: flex; align-items: center; gap: 18px; flex-wrap: wrap;
+}
+.g-go {
+  display: inline-block;
+  background: var(--ink); color: var(--paper);
+  font-size: 11px; letter-spacing: .26em; text-indent: .26em;
+  padding: 12px 22px; border-radius: 7px;
+  transition: background-color .25s, transform .1s;
+}
+.g-go:hover { background: var(--accent); }
+.g-go:active { transform: translateY(1px); }
+.g-alt { font-size: 10.5px; letter-spacing: .14em; color: var(--ink-faint); }
+.g-alt:hover { color: var(--ink); }
+
+.site-foot {
+  display: flex; justify-content: space-between; gap: 18px; flex-wrap: wrap;
+  margin-top: 46px; padding-top: 18px; border-top: 1px solid var(--line-soft);
+  font-size: 10px; letter-spacing: .14em; color: var(--ink-faint);
+}
+
+/* ---------- 窄屏 ---------- */
+@media (max-width: 900px) {
+  .guide { padding: 38px 20px 56px; }
+  .g-sec { margin-top: 36px; padding-top: 24px; }
+  .g-keys dt { flex: 0 0 108px; }
+  .g-keys > div { gap: 12px; }
+}
+@media (max-width: 560px) {
+  .g-lead { font-size: 12.5px; }
+  .g-p, .g-list li { font-size: 13px; }
+  .g-keys > div { flex-direction: column; gap: 6px; }
+  .g-keys dt { flex: none; }
+  .g-pair > div { flex-direction: column; gap: 2px; }
+  .g-pair dt { width: auto; }
+}

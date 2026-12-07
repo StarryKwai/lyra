@@ -1,0 +1,391 @@
+/* 只读阅读页：与主页、写作台共用一套纸墨色，切过来不该像换了个站。 */
+
+/* 纸墨色在 theme.css（三页共用），这里只管阅读页的排布。 */
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+html { background: var(--paper); scroll-behavior: smooth; }
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--sans);
+  -webkit-font-smoothing: antialiased;
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100svh;
+}
+
+main {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  width: 100%;
+}
+
+a { color: inherit; text-decoration: none; }
+button { font: inherit; color: inherit; }
+
+/* ---------- 顶栏：与主页、写作台同一条 ----------
+   骨相（display / 吸顶 / 纸底 / 高度 / 间距 / 基线）全在 nav.css，
+   这一页与使用说明页共用它，别在这里重写，否则改一处忘一处。 */
+.src-pill {
+  display: inline-block; max-width: 100%;
+  font-family: var(--mono); font-size: 11px; color: var(--ink-dim);
+  padding: 3px 9px; border-radius: 20px; background: var(--panel);
+  border: 1px solid var(--line);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+
+.bar-side { flex: 0 0 auto; display: flex; align-items: center; gap: 8px; }
+.tokbtn, .ghostbtn {
+  border: 1px solid var(--line); background: transparent;
+  font-size: 10.5px; letter-spacing: .12em; color: var(--muted);
+  padding: 5px 11px; border-radius: 6px; cursor: pointer;
+  white-space: nowrap; line-height: 1.6;
+}
+.tokbtn:hover, .tokbtn.on, .ghostbtn:hover { color: var(--ink); border-color: var(--muted); }
+.ghostbtn.solid { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.ghostbtn.solid:hover { background: var(--accent); border-color: var(--accent); color: var(--paper); }
+
+.tok-row {
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  padding: 10px 26px; border-bottom: 1px solid var(--line);
+  background: var(--panel);
+}
+.tok-row input {
+  flex: 1 1 320px; border: 1px solid var(--line); background: var(--paper);
+  border-radius: 5px; padding: 6px 9px; font-size: 11.5px; outline: none;
+}
+.tok-row input:focus { border-color: var(--muted); }
+.tok-row span { font-size: 10.5px; color: var(--muted); }
+
+/* ---------- 导入仓库：这一页唯一的主角，居中放大 ---------- */
+.intake {
+  flex: 1 1 auto;
+  width: 100%; max-width: 600px; margin: 0 auto;
+  padding: 32px 26px 56px;
+  display: flex; flex-direction: column;
+  justify-content: safe center;   /* 内容比屏幕高时从顶部开始，不裁掉上面 */
+  animation: riseIn .5s cubic-bezier(.2,.7,.3,1) both;
+}
+@keyframes riseIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+
+.intake-title {
+  margin: 0; font-family: var(--serif); font-weight: 400;
+  font-size: 27px; letter-spacing: .16em;
+}
+.intake-lead {
+  margin: 14px 0 34px; font-family: var(--serif);
+  font-size: 12.5px; line-height: 2; color: var(--ink-dim);
+}
+.intake-lead code {
+  font-family: var(--mono); font-size: .92em;
+  background: var(--panel); padding: .1em .34em; border-radius: 3px;
+}
+
+.intake-form { display: flex; flex-direction: column; gap: 18px; }
+.fld { display: flex; flex-direction: column; gap: 6px; }
+.fld > span {
+  font-size: 10px; letter-spacing: .2em; color: var(--ink-faint);
+}
+.fld input {
+  width: 100%; border: 0; border-bottom: 1px solid var(--line);
+  background: transparent; outline: none;
+  font-family: var(--mono); font-size: 14px; color: var(--ink);
+  padding: 6px 2px 8px;
+  transition: border-color .25s;
+}
+.fld input:focus { border-bottom-color: var(--ink); }
+.fld input.bad { border-bottom-color: var(--accent); }
+.fld input::placeholder {
+  font-family: var(--sans); font-size: 12.5px; color: var(--ink-faint);
+}
+
+.go {
+  margin-top: 10px;
+  border: 0; background: var(--ink); color: var(--paper);
+  font-size: 12px; letter-spacing: .3em; text-indent: .3em;
+  padding: 13px 20px; border-radius: 7px; cursor: pointer;
+  transition: background-color .25s, transform .1s;
+}
+.go:hover { background: var(--accent); }
+.go:active { transform: translateY(1px); }
+
+.intake-hint {
+  margin: 26px 0 0; padding-top: 18px; border-top: 1px solid var(--line-soft);
+  font-size: 10.5px; line-height: 1.95; color: var(--ink-faint);
+}
+.intake-hint b { color: var(--ink-dim); font-weight: 500; }
+
+/* 这台机器上已经绑过一个仓库：把「绑的是谁」亮出来，并给一条直接读的短路 */
+.bound-note {
+  margin: 16px 0 0;
+  display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap;
+  font-size: 10.5px; letter-spacing: .06em; color: var(--ink-faint);
+}
+.bound-note code {
+  font-family: var(--mono); font-size: 11px; color: var(--ink-dim);
+  background: var(--panel); padding: .14em .4em; border-radius: 3px;
+}
+
+/* 本机作品不占顶栏，但也不能没入口 */
+.local-entry {
+  margin: 14px 0 0;
+  font-size: 10.5px; letter-spacing: .06em;
+}
+
+/* ---------- GitHub 使用指南：绑定页自带一份，不必去别处翻文档 ---------- */
+.guide {
+  margin: 24px 0 0; padding-top: 18px;
+  border-top: 1px solid var(--line-soft);
+}
+
+.guide > summary {
+  display: flex; align-items: baseline; gap: 10px;
+  cursor: pointer; list-style: none;
+  user-select: none;
+}
+.guide > summary::-webkit-details-marker { display: none; }
+.g-ttl {
+  font-family: var(--serif); font-size: 13px; letter-spacing: .14em;
+}
+.g-sub { font-size: 10px; letter-spacing: .1em; color: var(--ink-faint); }
+.g-chev {
+  margin-left: auto; width: 7px; height: 7px;
+  border-right: 1px solid var(--ink-faint); border-bottom: 1px solid var(--ink-faint);
+  transform: rotate(45deg) translateY(-2px);
+  transition: transform .25s;
+}
+.guide[open] .g-chev { transform: rotate(-135deg) translateY(-2px); }
+.guide > summary:hover .g-ttl { color: var(--accent); }
+
+.guide-body { animation: riseIn .35s cubic-bezier(.2,.7,.3,1) both; }
+.guide-lead {
+  margin: 12px 0 18px;
+  font-family: var(--serif); font-size: 12px; line-height: 1.95; color: var(--ink-dim);
+}
+
+.g-steps { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 18px; }
+.g-steps > li { display: grid; grid-template-columns: 30px 1fr; gap: 2px; }
+.g-n {
+  font-family: var(--mono); font-size: 10px; letter-spacing: .06em;
+  color: var(--accent); opacity: .75; padding-top: 2px;
+}
+.g-steps h3 {
+  margin: 0 0 6px; font-size: 11.5px; font-weight: 500; letter-spacing: .1em; color: var(--ink);
+}
+.g-steps p { margin: 0; font-size: 12px; line-height: 1.95; color: var(--ink-dim); }
+.g-steps p + p { margin-top: 4px; }
+.g-key { color: var(--ink-faint) !important; }
+.g-steps b, .g-trouble b { color: var(--ink); font-weight: 500; }
+
+.guide code, .g-trouble code {
+  font-family: var(--mono); font-size: .93em;
+  background: var(--panel); padding: .1em .34em; border-radius: 3px;
+  color: var(--ink-dim);
+}
+
+.g-vals {
+  margin: 2px 0 0; display: grid; grid-template-columns: auto 1fr;
+  gap: 5px 12px; align-items: baseline;
+}
+.g-vals dt { font-size: 10px; letter-spacing: .16em; color: var(--ink-faint); }
+.g-vals dd { margin: 0; font-size: 12px; line-height: 1.8; color: var(--ink-dim); }
+
+/* 读不到时的四种原因：给一块底，视觉上从「步骤」里分出来 */
+.g-trouble {
+  margin: 22px 0 0; padding: 14px 16px 15px;
+  background: var(--panel); border-radius: 7px;
+}
+.g-trouble h3 {
+  margin: 0 0 9px; font-size: 10.5px; font-weight: 500;
+  letter-spacing: .14em; color: var(--ink-dim);
+}
+.g-trouble ul { margin: 0; padding: 0; list-style: none; }
+.g-trouble li {
+  position: relative; padding-left: 12px;
+  font-size: 11.5px; line-height: 2; color: var(--ink-dim);
+}
+.g-trouble li::before {
+  content: ''; position: absolute; left: 2px; top: 10px;
+  width: 3px; height: 3px; border-radius: 50%; background: var(--ink-faint);
+}
+.g-trouble b { color: var(--ink); font-weight: 500; }
+.g-note {
+  margin: 10px 0 0; padding-top: 9px; border-top: 1px solid var(--line-soft);
+  font-size: 10px; line-height: 1.85; color: var(--ink-faint);
+}
+
+
+/* ---------- 状态：读不到 / 正在读 ---------- */
+.state {
+  flex: 1 1 auto;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  width: 100%; max-width: 680px; margin: 0 auto;
+  padding: 40px 26px 90px;
+  font-family: var(--serif); font-size: 13px; line-height: 2.1; color: var(--ink-dim);
+  text-align: center; white-space: pre-wrap;
+}
+.state > p { margin: 0 0 6px; max-width: 100%; }
+.state > p:first-child { font-size: 14px; color: var(--ink); }
+.state .dim { font-size: 11.5px; color: var(--ink-faint); margin-top: 8px; line-height: 1.95; text-align: left; }
+.state code {
+  font-family: var(--mono); font-size: .92em;
+  background: var(--panel); padding: .12em .34em; border-radius: 3px;
+  white-space: nowrap;
+}
+
+/* ---------- 作品列表 ---------- */
+.list { width: 100%; max-width: 1088px; margin: 0 auto; padding: 0 26px 60px; }
+
+.list-head {
+  display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap;
+  padding: 34px 0 18px; border-bottom: 1px solid var(--line);
+}
+.list-head h1 {
+  margin: 0; font-family: var(--serif); font-weight: 400;
+  font-size: 19px; letter-spacing: .2em;
+}
+.list-meta { font-size: 10.5px; letter-spacing: .14em; color: var(--ink-faint); font-variant-numeric: tabular-nums; }
+/* 「在写作台写 →」跟着这一列内容走，不再占顶栏 */
+.head-go { margin-left: 14px; align-self: center; flex: 0 0 auto; }
+/* 列表头里的「换仓库 / 读仓库」靠右，和上一条同一行 */
+.list-head .src-link { margin-left: auto; align-self: center; padding: 0; }
+
+.grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(252px, 1fr));
+  column-gap: 34px;
+}
+
+.card {
+  display: flex; flex-direction: column; gap: 9px;
+  padding: 24px 2px 26px; border-top: 1px solid var(--line-soft);
+  cursor: pointer; transition: background-color .3s;
+  opacity: 0; transform: translateY(8px);
+}
+.grid.on .card { opacity: 1; transform: none; transition: opacity .55s ease, transform .55s ease, background-color .3s; }
+.card:hover { background: rgba(38, 34, 30, .028); }
+.card:hover .c-title { letter-spacing: .06em; }
+
+.c-cat { font-size: 9.5px; letter-spacing: .22em; color: var(--ink-faint); min-height: 1em; }
+.c-title {
+  margin: 0; font-family: var(--serif); font-weight: 400;
+  font-size: 19px; line-height: 1.5; letter-spacing: .04em;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  transition: letter-spacing .35s;
+}
+.c-ex {
+  margin: 0; font-family: var(--serif); font-size: 12.5px; line-height: 1.95;
+  color: var(--ink-dim); min-height: 3em;
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+}
+.c-meta {
+  margin-top: auto; padding-top: 10px;
+  font-size: 10px; letter-spacing: .12em; color: var(--ink-faint);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- 阅读 ---------- */
+.read { width: 100%; max-width: 720px; margin: 0 auto; padding: 0 26px 100px; }
+
+.read-top { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
+.back {
+  border: 0; background: transparent; padding: 26px 0 0;
+  font-size: 11px; letter-spacing: .12em; color: var(--muted); cursor: pointer;
+}
+.back:hover { color: var(--ink); }
+
+/* 「换仓库 / 读仓库」：一行动作，不做成胶囊，免得和顶栏的「仓库」入口重复 */
+.src-link {
+  border: 0; background: transparent; padding: 26px 0 0;
+  font-size: 10.5px; letter-spacing: .14em; color: var(--ink-faint);
+  cursor: pointer;
+}
+.src-link:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+
+.read-title {
+  margin: 22px 0 0;
+  font-family: var(--serif); font-weight: 400;
+  font-size: clamp(26px, 3.2vw, 34px); line-height: 1.45; letter-spacing: .06em;
+}
+.read-meta {
+  margin: 14px 0 34px; padding-bottom: 18px; border-bottom: 1px solid var(--line);
+  font-size: 10.5px; letter-spacing: .16em; color: var(--ink-faint);
+  font-variant-numeric: tabular-nums;
+}
+
+.read-body {
+  font-family: var(--serif);
+  font-size: 18px; line-height: 1.95; letter-spacing: .015em;
+  color: var(--ink);
+}
+.read-body p {
+  margin: 0 0 1.2em; text-indent: 2em; white-space: pre-wrap;
+}
+.read-body h1, .read-body h2, .read-body h3 {
+  font-family: var(--serif); font-weight: 500; letter-spacing: .05em;
+  text-indent: 0; margin: 2em 0 .9em; line-height: 1.6;
+}
+.read-body h1 { font-size: 1.34em; }
+.read-body h2 { font-size: 1.18em; }
+.read-body h3 { font-size: 1.06em; color: var(--ink-dim); }
+.read-body blockquote {
+  margin: 1.6em 0; padding: .1em 0 .1em 1.1em;
+  border-left: 2px solid var(--line);
+  color: var(--ink-dim); font-size: .96em;
+}
+.read-body blockquote p { text-indent: 0; margin: 0 0 .6em; }
+.read-body .note {
+  text-indent: 0; font-size: .82em; line-height: 1.9; color: var(--muted);
+  padding-left: 1.1em; border-left: 1px solid var(--line);
+}
+.read-body hr {
+  border: 0; text-align: center; margin: 2.6em 0; color: var(--ink-faint);
+  font-size: 11px; letter-spacing: .8em;
+}
+.read-body hr::before { content: '· · ·'; }
+.read-body strong { font-weight: 600; }
+.read-body em { font-style: italic; }
+.read-body code {
+  font-family: var(--mono); font-size: .88em;
+  background: var(--panel); padding: .1em .3em; border-radius: 3px;
+}
+.read-body del { color: var(--muted); }
+
+/* ---------- 页脚 ---------- */
+.foot {
+  display: flex; justify-content: space-between; gap: 18px; flex-wrap: wrap;
+  max-width: 1088px; margin: 0 auto; padding: 20px 26px 34px;
+  border-top: 1px solid var(--line);
+  font-size: 10px; letter-spacing: .16em; color: var(--ink-faint);
+}
+.foot .dim { color: var(--ink-faint); opacity: .8; }
+
+@media (max-width: 760px) {
+  /* 高度与左右边距跟着 nav.css（三页统一），这里只收一下间距 */
+  .bar { gap: 10px; }
+  /* 仓库名已经在列表标题上写着了，顶栏这枚长胶囊让位给三处入口 */
+  .bar-mid { display: none; }
+  .bar-side { gap: 6px; margin-left: auto; }
+  .tokbtn, .ghostbtn { padding: 5px 9px; font-size: 10px; letter-spacing: .08em; }
+  .intake { padding: 34px 20px 48px; }
+  .intake-title { font-size: 23px; }
+  .intake-lead { margin-bottom: 26px; }
+  .go { padding: 14px 20px; }
+  .state { padding: 40px 18px 64px; }
+  .state .dim { text-align: center; }
+  .list { padding: 0 18px 44px; }
+  .list-head { padding: 24px 0 14px; gap: 10px; }
+  .head-go { padding: 5px 10px; }
+  .grid { grid-template-columns: 1fr; column-gap: 0; }
+  .read { padding: 0 18px 70px; }
+  .read-body { font-size: 17px; line-height: 2; }
+  .foot { padding: 18px 18px 30px; }
+}

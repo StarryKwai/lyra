@@ -1,0 +1,90 @@
+/* 三页共用的一条顶栏：左边 ✦ Lyra · 作品 · 写作台，右边 仓库 · 使用说明。
+   主页、阅读页、写作台三种底色（纸 / 浮层）都由各自页面给，这里只定
+   「品牌 + 入口」的样子，保证三页切换时不换骨相。
+   颜色一律用 var(--ink) + opacity，夜主题下自动跟着变。
+
+   对齐：汉字与拉丁不是同一个字面框，各自按 flex 居中排就会差 1px 基线
+   （实测 Lyra 31.5 / 作品 30.5）。所以这一条顶栏按 baseline 排，
+   品牌、站内链接、右侧入口都落在同一条线上；图标与竖线不参与基线，单独居中。 */
+
+.sn-brand {
+  display: inline-flex; align-items: center; gap: 7px;
+  font-family: var(--serif); font-size: 13.5px; letter-spacing: .14em;
+  color: var(--ink); text-decoration: none; white-space: nowrap;
+  flex: 0 0 auto;
+  /* 汉字 11.5 与 13.5 的 serif 拉丁各自居中时，Lyra 的基线下沉 1px。
+     顶上这 1px 让两者坐在同一条线上，看上去才是「一排字」。 */
+  transform: translateY(-1px);
+}
+.sn-brand .sn-star { font-size: 11.5px; line-height: 1; opacity: .72; align-self: center; }
+.sn-brand:hover .sn-star { opacity: 1; }
+
+.sn-links {
+  display: flex; align-items: baseline; gap: 17px;
+  flex: 0 0 auto; min-width: 0;
+}
+
+.sn-link {
+  position: relative;
+  font-size: 11.5px; letter-spacing: .16em; line-height: 1;
+  color: var(--ink); opacity: .58;
+  text-decoration: none; white-space: nowrap;
+  transition: opacity .22s, font-weight .12s;
+}
+.sn-link:hover { opacity: .95; }
+/* 当前页不用下划线：那是网页清单的写法，放在这条铜版纸一样的顶栏上太碎。
+   只把字压重一号、调到全不透明 —— 仍在同一基线上，不会把整条顶栏撑歪。 */
+.sn-links .sn-link { font-weight: 400; }
+.sn-links .sn-link.on { opacity: 1; font-weight: 600; }
+
+/* 顶栏的骨相在这里定死一次：三页（主页浮层 / 仓库条 / 写作台）同高、同边距，
+   切换页面时品牌与右侧入口不会左右挪半格。 */
+.sitenav, .bar, .topbar { height: 54px; padding: 0 34px; }
+.sitenav, .bar { gap: 30px; align-items: center; }
+.sn-brand, .sn-links, .nav-side, .bar-side { align-items: center; }
+.sitenav .nav-side, .bar .bar-side { align-self: center; align-items: center; }
+
+/* 仓库条与说明页共用的纸底：两页都只引这一份骨相，别让其中一页忘了 display */
+.bar {
+  display: flex;
+  position: sticky; top: 0; z-index: 20;
+  background: var(--paper);
+  border-bottom: 1px solid var(--line);
+}
+.bar-mid { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; }
+.bar-side { flex: 0 0 auto; display: flex; gap: 8px; }
+.sn-theme, .sn-sep { align-self: center; }
+
+@media (max-width: 900px) {
+  .sitenav, .bar, .topbar { height: 54px; padding: 0 20px; }
+  .sitenav, .bar { gap: 18px; }
+}
+
+/* 写作台里，右侧那串工具和「仓库」之间留一道呼吸 */
+.sn-sep {
+  width: 1px; height: 14px; background: var(--line, rgba(38,34,30,.12));
+  flex: 0 0 auto; margin: 0 3px;
+}
+
+/* 深浅切换：浅色时挂月亮（点了进夜），深色时挂太阳（点了回昼）。
+   两颗图标都在，按 <html data-theme> 只露一颗，省得脚本改 DOM。 */
+.sn-theme {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 22px; height: 22px; padding: 0; flex: 0 0 auto;
+  border: 0; background: none; color: var(--ink); opacity: .62;
+  cursor: pointer; transition: opacity .2s, color .4s ease;
+}
+.sn-theme:hover { opacity: 1; }
+.sn-theme:focus-visible { outline: 1px solid var(--ink); outline-offset: 3px; border-radius: 2px; }
+.sn-theme svg { display: none; }
+[data-theme="paper"] .sn-theme .i-moon,
+[data-theme="sepia"] .sn-theme .i-moon { display: block; }
+[data-theme="sky"] .sn-theme .i-sun,
+[data-theme="night"] .sn-theme .i-sun { display: block; }
+
+@media (max-width: 560px) {
+  .sn-links { gap: 12px; }
+  .sn-link { font-size: 11px; letter-spacing: .12em; }
+  .sn-brand { font-size: 13px; }
+  .sn-sep { display: none; }
+}

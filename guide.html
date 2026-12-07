@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="sky">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>使用说明 · Lyra</title>
+<meta name="description" content="Lyra 使用说明：第一次来，从这里开始。写在哪、存在哪、怎么带走。">
+<meta name="theme-color" content="#121B2A">
+<link rel="icon" href="img/favicon.png">
+<script>/* 先把主题定下来再画，免得深色页闪一下浅底 */
+try { var t = (JSON.parse(localStorage.getItem('lyra/ui') || '{}') || {}).theme; if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="nav.css">
+<link rel="stylesheet" href="guide.css">
+<script src="nav.js" defer></script>
+</head>
+<body>
+
+<!-- 顶栏与主页、仓库、写作台同一条 -->
+<header class="bar">
+  <a class="sn-brand" href="index.html#cover" title="回到封面"><span class="sn-star">✦</span><span>Lyra</span></a>
+
+  <nav class="sn-links" aria-label="站内">
+    <a class="sn-link" href="works.html">作品</a>
+    <a class="sn-link" href="write.html">写作台</a>
+  </nav>
+
+  <div class="bar-mid"></div>
+
+  <div class="bar-side">
+    <button class="sn-theme" type="button" title="深色模式" aria-label="切换到深色模式">
+      <svg class="i-moon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 3a9 9 0 1 0 0 18 4.5 4.5 0 0 0 0-9 4.5 4.5 0 0 1 0-9Z"/></svg>
+      <svg class="i-sun" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="4"/><path d="M12 2.6v2M12 19.4v2M2.6 12h2M19.4 12h2M5.4 5.4l1.4 1.4M17.2 17.2l1.4 1.4M18.6 5.4l-1.4 1.4M6.8 17.2l-1.4 1.4"/></svg>
+    </button>
+    <a class="sn-link on" href="guide.html" aria-current="page">使用说明</a>
+    <a class="sn-link" href="read.html?bind=1">仓库</a>
+  </div>
+</header>
+
+<main class="guide-wrap">
+
+  <article class="guide">
+
+    <p class="g-eyebrow">GUIDE · 第一次来</p>
+    <h1 class="g-title">使用说明</h1>
+    <p class="g-lead">
+      Lyra 是一个只给自己用的写作台：字写在这里，作品挂在同一面墙上。
+      这一页只讲清楚三件事——写在哪、存在哪、怎么带走。三分钟读完。
+    </p>
+
+    <!-- 01 -->
+    <section class="g-sec">
+      <div class="g-head">
+        <span class="g-num">01</span>
+        <h2 class="g-h">写下第一篇</h2>
+      </div>
+
+      <p class="g-p">点顶栏的「写作台」。第一次进去会有一个空的项目和一篇空稿子，光标已经在第一段，直接写就行——不用先建项目，也不用先起标题。</p>
+
+      <p class="g-p">写作台有两副面孔：</p>
+      <dl class="g-pair">
+        <div><dt>写作</dt><dd>连续的长文，一段一段往下写，段落之间不分心。</dd></div>
+        <div><dt>成品</dt><dd>排好版的书页，可以打印，也可以存成 PDF。</dd></div>
+      </dl>
+
+      <p class="g-p">左边两栏是<em>项目</em>和<em>作品</em>。项目像抽屉，作品是抽屉里的稿子；收起两栏后，它们会变成贴在最左缘的「项目 ›」「作品 ›」，点一下再回来。</p>
+
+      <p class="g-p">写完不用找保存按钮。<b>停手半秒，它自己就存了</b>——右下角会安静地显示一次「已保存」。</p>
+    </section>
+
+    <!-- 02 -->
+    <section class="g-sec">
+      <div class="g-head">
+        <span class="g-num">02</span>
+        <h2 class="g-h">在墙上看见它们</h2>
+      </div>
+
+      <p class="g-p">主页往下滑，封面之后就 <a href="index.html#works">作品墙</a>：所有稿子按项目排开，最新的在前。点开任意一篇是只读页——只有字，没有工具栏。</p>
+
+      <p class="g-p">只读页是可以给别人的。<span class="g-dim">（这件事要接上「仓库」才成立，见下一节。）</span></p>
+    </section>
+
+    <!-- 03 -->
+    <section class="g-sec">
+      <div class="g-head">
+        <span class="g-num">03</span>
+        <h2 class="g-h">稿子存在哪</h2>
+      </div>
+
+      <p class="g-p">存在<em>这台设备的浏览器</em>里。不上传，不中转，断网也能写。</p>
+
+      <div class="g-note">
+        <p class="g-note-h">这件事的另一面</p>
+        <p>换电脑、换浏览器、清理浏览器数据，稿子都不会自己跟过去。<b>动手之前先导出。</b></p>
+        <p class="g-note-how">写作台 →「导出」→ <b>全量 ZIP（md + json）</b><br><span>md 是能直接读的正文，json 是整个书架，两个都在同一个压缩包里。</span></p>
+      </div>
+    </section>
+
+    <!-- 04 -->
+    <section class="g-sec">
+      <div class="g-head">
+        <span class="g-num">04</span>
+        <h2 class="g-h">仓库：不是必需的</h2>
+      </div>
+
+      <p class="g-p">不绑仓库，写作和作品墙都照常。仓库只解决两件事：</p>
+      <ol class="g-list">
+        <li>把整个书架放进<b>你自己的 GitHub 仓库</b>（<code>lyra/library.json</code>），换设备时读回来，顺便多一份版本记录。</li>
+        <li>生成一条<b>只读链接</b>，别人打开只看到作品，看不到工具栏，也不需要你的账号。</li>
+      </ol>
+
+      <p class="g-p">仓库公开时谁都能打开；私有仓库要在<a href="read.html?bind=1">仓库</a>页填一份只读令牌——fine-grained token，权限只要 <code>Contents → Read</code>。令牌只留在这台设备上。</p>
+
+      <p class="g-hint"><b>从远端拉取会覆盖本机现有的作品</b>，第一次接之前，照上一节先导出一份。</p>
+    </section>
+
+    <!-- 05 -->
+    <section class="g-sec">
+      <div class="g-head">
+        <span class="g-num">05</span>
+        <h2 class="g-h">白天与夜</h2>
+      </div>
+
+      <p class="g-p">顶栏右边那枚月亮（或太阳）切换深浅：白天是纸，夜里是星。选过的会被记住，下次打开还是那一页。</p>
+    </section>
+
+    <!-- 06 -->
+    <section class="g-sec">
+      <div class="g-head">
+        <span class="g-num">06</span>
+        <h2 class="g-h">几个值得先记住的键</h2>
+      </div>
+
+      <dl class="g-keys">
+        <div><dt><kbd>Ctrl</kbd><kbd>K</kbd></dt><dd>命令面板：新建、导出、改版式，都在这里</dd></div>
+        <div><dt><kbd>Ctrl</kbd><kbd>S</kbd></dt><dd>立刻存一次（平时不用按）</dd></div>
+        <div><dt><kbd>Ctrl</kbd><kbd>.</kbd></dt><dd>专注模式，只留正文</dd></div>
+        <div><dt><kbd>Ctrl</kbd><kbd>Alt</kbd><kbd>0–3</kbd></dt><dd>正文 / 一级 / 二级 / 三级标题</dd></div>
+        <div><dt><kbd>Ctrl</kbd><kbd>P</kbd></dt><dd>打印或存为 PDF</dd></div>
+      </dl>
+    </section>
+
+    <p class="g-end">读完这些就够开始了。剩下的边写边摸——<br>写下去，比读说明有用。</p>
+
+    <div class="g-actions">
+      <a class="g-go" href="write.html">去写第一篇</a>
+      <a class="g-alt" href="index.html#works">先看看作品 →</a>
+    </div>
+
+    <footer class="site-foot">
+      <span>©2024–2026 季星笺 · 记录写下的文字</span>
+      <span class="foot-dim">数据都存在你自己的浏览器里</span>
+    </footer>
+
+  </article>
+
+</main>
+
+</body>
+</html>

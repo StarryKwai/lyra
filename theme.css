@@ -1,0 +1,80 @@
+/* 三页共用的纸墨色。主题名写在 <html data-theme="..."> 上，
+   写作台顶栏那颗「调色」按钮循环切换，主页与阅读页启动时从 localStorage 跟随。
+   默认 sky（夜空）—— 封面是整幅星轨，站内也该留在同一个夜里。
+
+   每个主题除色值外还给一对 --paper-rgb / --ink-rgb：
+   需要「半透明的纸/墨」时用 rgba(var(--paper-rgb), .6)，深色主题才不会写出浅色雾。 */
+
+:root,
+[data-theme="sky"] {
+  --paper: #121B2A;
+  --paper-rgb: 18, 27, 42;
+  --paper-deep: #0D1622;
+  --panel: #182338;
+  --ink: #E9EEF7;
+  --ink-rgb: 233, 238, 247;
+  --ink-dim: rgba(233, 238, 247, .64);
+  --ink-faint: rgba(233, 238, 247, .38);
+  --muted: #8B9AB3;
+  --line: #26364F;
+  --line-soft: rgba(233, 238, 247, .09);
+  --accent: #C7A46A;        /* 星子的暖金，压在深蓝上不跳 */
+  --soft: #1B2942;
+}
+
+[data-theme="paper"] {
+  --paper: #FBF9F4;
+  --paper-rgb: 251, 249, 244;
+  --paper-deep: #F6F2E9;
+  --panel: #F5F2EB;
+  --ink: #26221E;
+  --ink-rgb: 38, 34, 30;
+  --ink-dim: rgba(38, 34, 30, .62);
+  --ink-faint: rgba(38, 34, 30, .40);
+  --muted: #8B8378;
+  --line: #E7E1D5;
+  --line-soft: rgba(38, 34, 30, .07);
+  --accent: #A64B2A;
+  --soft: #F1E8DF;
+}
+
+[data-theme="sepia"] {
+  --paper: #F2E8D6;
+  --paper-rgb: 242, 232, 214;
+  --paper-deep: #EBDFC9;
+  --panel: #ECE0CB;
+  --ink: #3B3229;
+  --ink-rgb: 59, 50, 41;
+  --ink-dim: rgba(59, 50, 41, .66);
+  --ink-faint: rgba(59, 50, 41, .42);
+  --muted: #8A7A66;
+  --line: #DDD0B9;
+  --line-soft: rgba(59, 50, 41, .07);
+  --accent: #9A5B35;
+  --soft: #E9DAC2;
+}
+
+[data-theme="night"] {
+  --paper: #191715;
+  --paper-rgb: 25, 23, 21;
+  --paper-deep: #141210;
+  --panel: #201D1A;
+  --ink: #E5DFD5;
+  --ink-rgb: 229, 223, 213;
+  --ink-dim: rgba(229, 223, 213, .64);
+  --ink-faint: rgba(229, 223, 213, .38);
+  --muted: #8B837A;
+  --line: #2E2A26;
+  --line-soft: rgba(229, 223, 213, .08);
+  --accent: #C97B5A;
+  --soft: #2A2420;
+}
+
+:root {
+  --serif: "Source Han Serif SC", "Noto Serif SC", "Songti SC", "STSong", SimSun, Georgia, serif;
+  --sans: -apple-system, "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  --mono: ui-monospace, "SF Mono", Consolas, monospace;
+}
+
+/* 深色主题下滚动条也别是亮白的 */
+[data-theme="sky"], [data-theme="night"] { color-scheme: dark; }

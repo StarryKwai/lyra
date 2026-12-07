@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="sky">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#121B2A">
+<title>Lyra · 写作台</title>
+<link rel="icon" href="img/favicon.png">
+<script>/* 先把主题定下来再画，免得深色页闪一下浅底 */
+try { var t = (JSON.parse(localStorage.getItem('lyra/ui') || '{}') || {}).theme; if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="nav.css">
+<link rel="stylesheet" href="styles.css">
+<script src="nav.js" defer></script>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="tb-left">
+    <button class="icon tb-mobile" id="btnDrawer" title="项目与作品" aria-label="项目与作品">
+      <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
+    </button>
+
+    <a class="sn-brand" href="index.html#cover" title="回到封面"><span class="sn-star">✦</span><span>Lyra</span></a>
+
+    <!-- 与主页、只读页同一条顶栏：作品 / 写作台 在左，仓库 在右 -->
+    <nav class="sn-links" aria-label="站内">
+      <a class="sn-link" href="works.html" data-save-first>作品</a>
+      <a class="sn-link on" href="write.html" aria-current="page">写作台</a>
+    </nav>
+
+  </div>
+
+  <div class="center">
+    <button class="seg" data-view="edit" title="连续写作">写作</button>
+    <button class="seg" data-view="book" title="成品排版">成品</button>
+  </div>
+
+  <div class="tb-right">
+    <span id="saveState" class="save-state">已就绪</span>
+    <button class="icon tb-tablet" id="btnPanels" title="排版与导航" aria-label="排版与导航">
+      <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/></svg>
+    </button>
+    <button class="icon" id="btnFocus" title="专注模式 (Ctrl+.)">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="3"/><path d="M3 8V5a2 2 0 0 1 2-2h3M21 8V5a2 2 0 0 1-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M21 16v3a2 2 0 0 1-2 2h-3"/></svg>
+    </button>
+    <button class="icon" id="btnPalette" title="命令面板 (Ctrl+K)">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m4 12 9-9 7 7-9 9H4v-7Z"/></svg>
+    </button>
+    <button class="ghost" id="btnExport">导出</button>
+    <span class="sn-sep" aria-hidden="true"></span>
+    <button class="sn-theme" type="button" title="深色模式" aria-label="切换到深色模式">
+      <svg class="i-moon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 3a9 9 0 1 0 0 18 4.5 4.5 0 0 0 0-9 4.5 4.5 0 0 1 0-9Z"/></svg>
+      <svg class="i-sun" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="4"/><path d="M12 2.6v2M12 19.4v2M2.6 12h2M19.4 12h2M5.4 5.4l1.4 1.4M17.2 17.2l1.4 1.4M18.6 5.4l-1.4 1.4M6.8 17.2l-1.4 1.4"/></svg>
+    </button>
+    <a class="sn-link" href="guide.html">使用说明</a>
+    <a class="sn-link sn-repo" href="read.html?bind=1" data-save-first>仓库</a>
+  </div>
+</header>
+
+<!-- 项目栏 / 作品栏收起后的把手：贴在页面左缘，不占顶栏的位置 -->
+<div class="rail-open" id="railOpen" hidden>
+  <button class="open-chip" id="btnOpenProj" title="展开项目栏 (Alt+1)" hidden>项目 ›</button>
+  <button class="open-chip" id="btnOpenWork" title="展开作品栏 (Alt+2)" hidden>作品 ›</button>
+</div>
+
+<!-- 抽屉遮罩：手机上点空白处就收回 -->
+<div class="scrim" id="scrim" hidden></div>
+
+<main class="layout">
+
+  <!-- 第一栏：项目 -->
+  <aside class="rail projects">
+    <div class="rail-head">
+      <span>项目</span>
+      <span class="head-tools">
+        <button class="mini" id="btnNewGroup" title="新建项目">＋</button>
+        <button class="mini shut-btn" id="btnShutProj" title="收起项目栏 (Alt+1)">‹</button>
+      </span>
+    </div>
+    <ul id="projList" class="proj-list"></ul>
+    <div class="rail-foot">
+      <button class="linkbtn" id="btnImport">导入备份</button>
+      <button class="linkbtn" id="btnAbout">关于与快捷键</button>
+    </div>
+  </aside>
+
+  <!-- 第二栏：当前项目下的作品 -->
+  <aside class="rail works">
+    <div class="wk-head">
+      <button class="mini wk-back" id="btnBackProj" title="回到项目" aria-label="回到项目">‹</button>
+      <span class="wk-name" id="currProj">作品</span>
+      <span class="wk-n" id="currCount"></span>
+      <button class="mini" id="btnNewWork" title="在这个项目里新建作品">＋</button>
+      <button class="mini shut-btn" id="btnShutWork" title="收起作品栏 (Alt+2)">‹</button>
+    </div>
+    <ul id="workList" class="work-list"></ul>
+  </aside>
+
+  <section class="stage">
+    <div class="sheet" id="sheet">
+      <div class="doc-head" id="docHead">
+        <input id="docTitle" class="doc-title" placeholder="无题" spellcheck="false">
+        <div class="doc-meta" id="docMeta"></div>
+      </div>
+
+      <div id="editor" class="editor" contenteditable="true" spellcheck="false" role="textbox" aria-multiline="true"></div>
+
+      <article id="manuscript" class="manuscript" hidden></article>
+
+      <div id="emptyState" class="empty-state" hidden>
+        <p>这里还没有作品。</p>
+        <p class="dim">点第二栏的「＋」写第一篇，或者先导入一份往日的备份。</p>
+      </div>
+    </div>
+  </section>
+
+  <aside class="rail right">
+    <button class="rail-x" id="btnCloseRail" title="收起面板" aria-label="收起面板">×</button>
+    <!-- 排版置顶：最常动的东西，不该藏在半截滚动条底下 -->
+    <div class="panel type-panel" id="typePanel">
+      <button class="panel-head" id="typeToggle" aria-expanded="true" title="收起 / 展开排版">
+        <span class="panel-title">排版</span>
+        <span class="head-mark" id="typeMark">⌃</span>
+      </button>
+      <div class="typeset" id="typeBody">
+        <label>字体
+          <select id="optFont">
+            <option value="song">宋体 · 衬线</option>
+            <option value="kai">楷体</option>
+            <option value="hei">黑体 · 无衬线</option>
+            <option value="fang">仿宋</option>
+            <option value="system">系统默认</option>
+          </select>
+        </label>
+        <label>字号 <input type="range" id="optSize" min="15" max="26" step="1"><span class="val" id="valSize">18</span></label>
+        <label>行距 <input type="range" id="optLh" min="1.5" max="2.4" step="0.05"><span class="val" id="valLh">1.95</span></label>
+        <label>字距 <input type="range" id="optLs" min="0" max="0.08" step="0.005"><span class="val" id="valLs">.015</span></label>
+        <label>缩进 <input type="range" id="optIndent" min="0" max="3" step="0.5"><span class="val" id="valIndent">2</span></label>
+        <label>段距 <input type="range" id="optGap" min="0" max="1.2" step="0.1"><span class="val" id="valGap">0</span></label>
+        <label>页宽 <input type="range" id="optWidth" min="480" max="880" step="20"><span class="val" id="valWidth">680</span></label>
+        <label class="row"><input type="checkbox" id="optTypewriter" checked> 打字机滚动</label>
+        <button class="linkbtn tiny" id="optReset">恢复默认排版</button>
+      </div>
+    </div>
+
+    <div class="panel nav-panel">
+      <div class="nav-head">
+        <span class="panel-title">导航</span>
+        <span class="nav-count" id="navCount"></span>
+      </div>
+      <input id="navSearch" class="nav-search" placeholder="筛选标题 / 搜索正文" spellcheck="false">
+      <ul id="outline" class="outline nav-tree"></ul>
+    </div>
+
+    <div class="rail-bottom">
+      <div class="panel">
+        <div class="panel-title">统计</div>
+        <div class="stats" id="stats"></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">今日目标</div>
+        <div class="goal">
+          <div class="goal-bar"><i id="goalFill"></i></div>
+          <div class="goal-text" id="goalText"></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">
+          <span>本地快照</span>
+          <button class="hint-btn" data-hint="snaps" title="说明（点击展开）" aria-expanded="false">i</button>
+        </div>
+        <div class="snaps">
+          <button class="linkbtn" id="btnSnap">立即快照</button>
+          <ul id="snapList" class="snap-list"></ul>
+          <p class="panel-hint" data-hint-body="snaps">整篇存一份，不是逐行 diff：自动每 5 分钟一次，最多留 20 份，点「恢复」回到那一刻。</p>
+        </div>
+      </div>
+
+      <div class="panel sync-panel">
+        <div class="sync-head">
+          <button class="sync-open" id="syncToggle" title="打开云端备份">
+            <span class="panel-title">云端备份</span>
+          </button>
+          <span class="sync-state" id="syncState">未配置</span>
+          <button class="hint-btn" data-hint="sync" title="说明（点击展开）" aria-expanded="false">i</button>
+        </div>
+        <p class="panel-hint" data-hint-body="sync">备份到<b>你自己的</b> GitHub 仓库，不经过任何中间服务器。</p>
+        <a class="linkbtn tiny read-link" id="linkRead" href="read.html" hidden>只读页 ↗</a>
+      </div>
+    </div>
+  </aside>
+</main>
+
+<button id="blkHandle" class="blk-handle" hidden title="段落操作">⠿</button>
+<div id="blkMenu" class="blk-menu" hidden></div>
+<div id="grpMenu" class="blk-menu" hidden></div>
+
+<div class="palette" id="palette" hidden>
+  <div class="palette-box">
+    <input id="paletteInput" placeholder="输入命令…" spellcheck="false">
+    <ul id="paletteList"></ul>
+  </div>
+</div>
+
+<div class="menu" id="menu" hidden>
+  <button data-act="md">导出本篇 Markdown</button>
+  <button data-act="book">导出整部（合并 MD）</button>
+  <button data-act="zip">导出全量 ZIP（md + json）</button>
+  <button data-act="json">导出全量 JSON 备份</button>
+  <button data-act="print">打印 / 存为 PDF</button>
+</div>
+
+<div class="sync-modal" id="syncModal" hidden>
+  <div class="sync-box">
+    <h3>云端备份 · GitHub</h3>
+    <p class="sync-lead">把整库提交到<b>你自己</b>的仓库：每篇一份 <code>.md</code>，外加一份 <code>library.json</code>。<br>
+      一次提交改完所有文件，不会逐篇刷请求；推送前会先比对远端有没有新提交。</p>
+
+    <label class="fld"><span>仓库</span><input id="ghRepo" placeholder="owner/repo" spellcheck="false"></label>
+    <label class="fld"><span>分支</span><input id="ghBranch" placeholder="留空 = 仓库默认" spellcheck="false"></label>
+    <label class="fld"><span>目录</span><input id="ghPath" placeholder="lyra" spellcheck="false"></label>
+    <label class="fld"><span>令牌</span><input id="ghToken" type="password" placeholder="repo 权限的 fine-grained token" spellcheck="false"></label>
+
+    <div class="sync-btns">
+      <button class="sbtn" id="btnSyncTest">测试连接</button>
+      <button class="sbtn" id="btnPush">推送</button>
+      <button class="sbtn" id="btnPull">拉取</button>
+      <button class="sbtn ghostly" id="btnSyncCfg">保存</button>
+      <button class="sbtn ghostly" id="btnRead">只读页</button>
+      <button class="sbtn ghostly" data-sync-close>关闭</button>
+    </div>
+    <p class="sync-hint">令牌只存在这台电脑的 localStorage 里，不会发往别处；共用电脑请随手清掉。<br>
+      别的机器要读同一份稿，就让那台机器也填同一个仓库（只填仓库、不填令牌也能拉公开库）。<br>
+      「只读页」会给出一串 <code>read.html?repo=…</code> 链接：<b>仓库公开</b>时谁都能打开，不需要令牌。</p>
+  </div>
+</div>
+
+<div class="conflict" id="conflict" hidden>
+  <div class="conflict-box">
+    <h3 id="cfTitle">远端有新提交</h3>
+    <p id="cfText"></p>
+    <div class="conflict-acts">
+      <button data-cf="local" class="danger">以本地覆盖远端</button>
+      <button data-cf="remote">用远端覆盖本地</button>
+      <button data-cf="cancel">取消</button>
+    </div>
+    <p class="conflict-note">「覆盖」是不可逆的：覆盖本地前建议先导出全量 ZIP。</p>
+  </div>
+</div>
+
+<div class="ask" id="askModal" hidden>
+  <div class="ask-box">
+    <h3 id="askTitle">确认</h3>
+    <p id="askText"></p>
+    <div class="ask-acts">
+      <button class="sbtn ghostly" id="askNo">取消</button>
+      <button class="sbtn" id="askYes">确定</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" hidden></div>
+
+<script src="zip.js"></script>
+<script src="sync.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

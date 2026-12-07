@@ -1,0 +1,10 @@
+{
+  "name": "lyra",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Lyra · 本地优先的散文创作台（本地雏形）",
+  "scripts": {
+    "dev": "node server.mjs",
+    "start": "node server.mjs"
+  }
+}

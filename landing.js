@@ -1,0 +1,246 @@
+/* Lyra · 作品展览
+   只做一件事：把同一 IndexedDB（origin 相同，所以和 write.html 共用一份数据）里的作品
+   排成一面墙。电脑上点任意一张进写作台改那一篇，手机上点开是读那一篇。
+   —— 封面图只作为封面，页面主体是作品。 */
+
+const DB_NAME = 'lyra';
+const DB_VER = 2;
+
+const $ = (s, r = document) => r.querySelector(s);
+const req = (r) => new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+
+const state = { works: [], groups: [], blocks: [], filter: 'all' };
+
+/* 手机端以阅读为主：窄屏（≤900）点开一篇是读，宽屏点开才是改。
+   两边指向同一份数据，只是先落在哪一页不同。 */
+const readingFirst = () => window.matchMedia('(max-width: 900px)').matches;
+
+function openDB() {
+  return new Promise((res, rej) => {
+    const r = indexedDB.open(DB_NAME, DB_VER);
+    r.onupgradeneeded = (e) => {
+      const d = e.target.result;
+      if (!d.objectStoreNames.contains('works')) d.createObjectStore('works', { keyPath: 'id' });
+      if (!d.objectStoreNames.contains('blocks')) {
+        const s = d.createObjectStore('blocks', { keyPath: 'id' });
+        s.createIndex('workId', 'workId');
+      }
+      if (!d.objectStoreNames.contains('snapshots')) {
+        const s = d.createObjectStore('snapshots', { keyPath: 'id' });
+        s.createIndex('workId', 'workId');
+      }
+      if (!d.objectStoreNames.contains('meta')) d.createObjectStore('meta', { keyPath: 'key' });
+      if (!d.objectStoreNames.contains('groups')) d.createObjectStore('groups', { keyPath: 'id' });
+    };
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+  });
+}
+
+function countWords(s) {
+  if (!s) return 0;
+  const cjk = (s.match(/[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]/g) || []).length;
+  const latin = (s.match(/[A-Za-z0-9]+(?:['\u2019-][A-Za-z0-9]+)*/g) || []).length;
+  return cjk + latin;
+}
+
+/* 去掉行内标记，留纯文字做摘句 */
+function plain(md) {
+  return String(md || '')
+    .replace(/`([^`]*)`/g, '$1')
+    .replace(/\*\*([^*]*)\*\*/g, '$1')
+    .replace(/\*([^*]*)\*/g, '$1')
+    .replace(/~~([^~]*)~~/g, '$1');
+}
+
+function excerpt(blocks) {
+  const parts = [];
+  for (const b of blocks) {
+    if (b.type === 'hr' || b.type === 'h1' || b.type === 'h2' || b.type === 'h3') continue;
+    const t = plain(b.md).replace(/\s+/g, ' ').trim();
+    if (t) parts.push(t);
+    if (parts.length >= 2) break;
+  }
+  const s = parts.join(' ');
+  return s.length > 108 ? s.slice(0, 108) + '…' : s;
+}
+
+function groupName(w) {
+  const g = state.groups.find((x) => x.id === w.groupId);
+  return g ? g.name : '未分类';
+}
+
+function fmtDate(ts) {
+  const d = new Date(ts);
+  const p = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}.${p(d.getMonth() + 1)}.${p(d.getDate())}`;
+}
+
+function sortedBlocks(workId) {
+  return state.blocks
+    .filter((b) => b.workId === workId)
+    .sort((a, b) => (a.order || 0) - (b.order || 0));
+}
+
+function renderChips() {
+  const nav = $('#worksFilter');
+  if (!nav) return;
+  nav.innerHTML = '';
+  const groupsWithWorks = state.groups.filter((g) => state.works.some((w) => w.groupId === g.id));
+  const loose = state.works.filter((w) => !state.groups.some((g) => g.id === w.groupId));
+  if (!state.works.length) { nav.hidden = true; return; }
+  nav.hidden = false;
+
+  const chip = (label, key, n) => {
+    const b = document.createElement('button');
+    b.className = 'chip' + (state.filter === key ? ' on' : '');
+    b.type = 'button';
+    b.textContent = label + (n ? ` ${n}` : '');
+    b.addEventListener('click', () => { state.filter = key; renderChips(); renderCards(); });
+    nav.appendChild(b);
+  };
+
+  chip('全部', 'all', state.works.length);
+  groupsWithWorks.forEach((g) => chip(g.name, g.id, state.works.filter((w) => w.groupId === g.id).length));
+  if (loose.length) chip('未分类', '__loose', loose.length);
+}
+
+function renderCards() {
+  const grid = $('#worksGrid');
+  const empty = $('#worksEmpty');
+  if (!grid) return;
+
+  const list = state.works.filter((w) => {
+    if (state.filter === 'all') return true;
+    if (state.filter === '__loose') return !state.groups.some((g) => g.id === w.groupId);
+    return w.groupId === state.filter;
+  });
+
+  grid.innerHTML = '';
+  grid.classList.remove('on');
+
+  if (!list.length) {
+    empty.hidden = false;
+    grid.hidden = true;
+    return;
+  }
+  empty.hidden = true;
+  grid.hidden = false;
+
+  list.forEach((w, i) => {
+    const blocks = sortedBlocks(w.id);
+    const words = blocks.reduce((n, b) => n + countWords(b.md), 0);
+    const paras = blocks.filter((b) => b.type !== 'hr').length;
+
+    const a = document.createElement('a');
+    a.className = 'wk';
+    /* 手机端以阅读为主：同一篇稿子在手机上点开是「读」，在电脑上点开才是「改」。
+       两个入口都指着同一份数据，只是先落在哪一页不同。 */
+    a.href = readingFirst()
+      ? `read.html?local=1&slug=${encodeURIComponent(w.slug || w.id)}`
+      : `write.html?id=${encodeURIComponent(w.id)}`;
+    a.style.transitionDelay = Math.min(i * 45, 400) + 'ms';
+    a.innerHTML = '<span class="wk-cat"></span><h3 class="wk-title"></h3>'
+      + '<p class="wk-ex"></p><span class="wk-meta"></span><span class="wk-go">→</span>';
+
+    a.querySelector('.wk-cat').textContent = groupName(w);
+    a.querySelector('.wk-title').textContent = w.title || '无题';
+    a.querySelector('.wk-ex').textContent = excerpt(blocks) || '（还没有正文）';
+    a.querySelector('.wk-meta').textContent =
+      `${words.toLocaleString('zh-CN')} 字 · ${paras} 段 · ${fmtDate(w.updatedAt || w.createdAt)}`;
+    if (readingFirst()) a.querySelector('.wk-go').textContent = '读';
+    grid.appendChild(a);
+  });
+
+  requestAnimationFrame(() => grid.classList.add('on'));
+}
+
+function renderStat() {
+  const el = $('#coverStat');
+  const meta = $('#worksMeta');
+  if (!state.works.length) {
+    if (el) el.textContent = '';
+    if (meta) meta.textContent = '';
+    return;
+  }
+  const total = state.blocks.reduce((n, b) => n + countWords(b.md), 0);
+  const latest = state.works.reduce((a, b) => Math.max(a, b.updatedAt || b.createdAt || 0), 0);
+  const line = `已写 ${state.works.length} 篇 · 约 ${total.toLocaleString('zh-CN')} 字 · 最近 ${fmtDate(latest)}`;
+  if (el) el.textContent = line;
+  if (meta) meta.textContent = `${state.works.length} 篇 · 约 ${total.toLocaleString('zh-CN')} 字`;
+}
+
+/* 顶栏只在滑出封面之后才落细线、起雾。
+   封面是整幅夜空，顶栏浮在深色上是浅字；一进作品区（纸白）就得换回白底深墨，
+   所以判据不是滚了几个像素，而是封面底边是否已经到了顶栏跟前。 */
+function watchScroll() {
+  const nav = $('#sitenav');
+  if (!nav) return;
+  const cover = $('#cover');
+  const on = () => {
+    const bottom = cover ? cover.getBoundingClientRect().bottom : 0;
+    nav.classList.toggle('scrolled', bottom <= 58);
+    /* 下滑提示只属于第一屏：一滚动就收起来，
+       否则滑到快见底时它会从顶栏底下探出来，像一行多余的浮字 */
+    document.documentElement.classList.toggle('moved', window.scrollY > 40);
+  };
+  on();
+  window.addEventListener('scroll', on, { passive: true });
+  window.addEventListener('resize', on);
+}
+
+/* 「Lyra」= 封面，「作品」= 作品区：两个入口各做一件事。
+   同一页里再点一次不该没反应（地址没变，浏览器不会重跳），所以自己接管。 */
+function navHash() {
+  const goTo = (id, smooth) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    /* 作品区自己留了和顶栏等高的上内边距，所以不必再减 54，否则标题会离顶栏空一大截 */
+    const top = id === 'cover' ? 0 : Math.max(0, el.getBoundingClientRect().top + window.scrollY);
+    try { window.scrollTo({ top, behavior: smooth ? 'smooth' : 'auto' }); }
+    catch { window.scrollTo(0, top); }
+  };
+
+  document.querySelectorAll('.sn-brand, .sn-link').forEach((a) => {
+    const href = a.getAttribute('href') || '';
+    const m = href.match(/^(?:index\.html)?#(.+)$/);
+    if (!m) return;
+    a.addEventListener('click', (e) => {
+      e.preventDefault();
+      const id = m[1];
+      goTo(id, true);
+      history.replaceState(null, '', '#' + id);
+    });
+  });
+
+  /* 从别的页面点「作品」过来时，别让 smooth 从封面慢慢爬，直接落位 */
+  const hash = (location.hash || '').replace('#', '');
+  if (hash) requestAnimationFrame(() => goTo(hash, false));
+}
+
+(async function boot() {
+  requestAnimationFrame(() => requestAnimationFrame(() => document.documentElement.classList.add('ready')));
+
+  try {
+    const db = await openDB();
+    const works = await req(db.transaction('works').objectStore('works').getAll());
+    state.groups = await req(db.transaction('groups').objectStore('groups').getAll());
+    state.blocks = await req(db.transaction('blocks').objectStore('blocks').getAll());
+    state.works = works
+      .filter((w) => !w.deletedAt)
+      .sort((a, b) => (b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0));
+    db.close();
+  } catch (e) {
+    state.works = [];
+  }
+
+  renderStat();
+  renderChips();
+  renderCards();
+  watchScroll();
+  navHash();
+
+  /* 横竖屏 / 窗口宽度变了，「点开是读还是改」跟着变，卡片链接要重算 */
+  const mq = window.matchMedia('(max-width: 900px)');
+  if (mq.addEventListener) mq.addEventListener('change', () => renderCards());
+})();
