@@ -863,7 +863,6 @@ body.focusmode .editor .para.sep { opacity: .45; }
     padding: 14px 14px calc(24px + env(safe-area-inset-bottom));
     animation: slideInL .22s cubic-bezier(.2, .7, .3, 1);
   }
-  body.drawer-proj .rail.projects { width: min(78vw, 300px); }
 
   /* 抽屉里的行，手指按得准 */
   .proj-item { padding: 11px 8px; font-size: 13.5px; }
