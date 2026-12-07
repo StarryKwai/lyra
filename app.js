@@ -2845,6 +2845,17 @@ function bind() {
 
   window.addEventListener('beforeunload', () => { flush(); });
 
+  /* 标了 data-save-first 的站内链接（作品 / 仓库 / 使用说明）不再「点了就走」：
+     先等这一轮写库落地再跳。beforeunload 里那次 flush 是等不到 IndexedDB 写完的，
+     手机上写完最后一句立刻点「作品」，那几句就没了。 */
+  document.addEventListener('click', async (e) => {
+    const a = e.target instanceof Element ? e.target.closest('a[data-save-first]') : null;
+    if (!a || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || a.target === '_blank') return;
+    e.preventDefault();
+    try { await flush(); } catch (err) { console.error(err); }
+    location.href = a.getAttribute('href');
+  });
+
   setInterval(() => {
     if (state.workId && (state.dirty.size || state.structDirty)) makeSnapshot('auto');
   }, 5 * 60 * 1000);
