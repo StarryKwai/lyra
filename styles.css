@@ -980,6 +980,10 @@ body.fullscreen .topbar .sn-links,
 body.fullscreen .topbar .sn-repo,
 body.fullscreen .topbar .sn-sep { opacity: 0; pointer-events: none; }
 body.fullscreen #btnFull { color: var(--muted); background: var(--line-soft); border-radius: 5px; }
+/* 全屏时抽屉拉开放行：覆盖上面 .rail 的 opacity:0，否则 ☰ / 排版呼出看不见 */
+body.fullscreen.drawer-proj .rail.projects,
+body.fullscreen.drawer-work .rail.works,
+body.fullscreen.drawer-rail .rail.right { opacity: 1; pointer-events: auto; }
 
 /* ---------- print ---------- */
 @media print {
