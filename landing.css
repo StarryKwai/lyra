@@ -193,24 +193,28 @@ a { color: inherit; text-decoration: none; }
    浅色不显示它（白天那张本就是真云，不必辩解），但不能 display:none ——
    那样一句话凭空消失、下面的统计行往上蹦。改成把高度也收起来，
    收起/展开时整段文字是滑下去的，下方的行跟着一起走。 */
+/* 收放交给 grid 的 0fr↔1fr：按内容真实高度走，不去猜「几行正好多少 px」。
+   以前用 max-height 定死两行，手机把字放大后这句变三行，末行就被裁掉了。 */
 .cover-note {
+  display: grid;
+  grid-template-rows: 1fr;
   margin: 15px 0 0 17px;
   font-family: var(--serif);
   font-size: 12px; line-height: 2.05; letter-spacing: .04em;
   color: #EBBE8B;
-  max-height: 52px;        /* 两行：12px × 2.05 × 2 ≈ 49 */
-  overflow: hidden;
   opacity: 1;
   transform: none;
   transition:
-    max-height .52s cubic-bezier(.4, 0, .2, 1),
+    grid-template-rows .52s cubic-bezier(.4, 0, .2, 1),
     margin-top .52s cubic-bezier(.4, 0, .2, 1),
     opacity .4s ease,
     transform .52s cubic-bezier(.4, 0, .2, 1);
 }
+.cover-note > span { display: block; min-height: 0; overflow: hidden; }
+
 [data-theme="paper"] .cover-note,
 [data-theme="sepia"] .cover-note {
-  max-height: 0;
+  grid-template-rows: 0fr;
   margin-top: 0;
   opacity: 0;
   transform: translateY(-6px);
@@ -433,8 +437,7 @@ a { color: inherit; text-decoration: none; }
   }
   .cover-quote { margin-top: 22px; }
   .cover-quote p { font-size: 12px; }
-  /* 收紧上限：110 时前半程就走完了内容高度，收放会显得「跳一下再停住」 */
-  .cover-note { max-height: 58px; }
+  /* 手机不再限高：这句会按屏宽换成两三行，收放已经按内容真实高度走了 */
   .cover-plate {
     position: absolute; inset: 0; width: auto; height: auto; margin: 0;
   }

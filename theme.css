@@ -5,6 +5,10 @@
    每个主题除色值外还给一对 --paper-rgb / --ink-rgb：
    需要「半透明的纸/墨」时用 rgba(var(--paper-rgb), .6)，深色主题才不会写出浅色雾。 */
 
+/* 安卓浏览器会把整段文字「自动放大」（font boosting），字号一涨，靠 px 定死的行高就装不下。
+   这一句让系统按我们的尺寸来；但用户自己在浏览器设置里调大的字号仍然会生效，所以布局本身也不该依赖固定行数。 */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+
 :root,
 [data-theme="sky"] {
   --paper: #121B2A;
