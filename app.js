@@ -2067,6 +2067,23 @@ function saveSyncCfg(quiet) {
   return window.LyraGitHub.cfgGet();
 }
 
+function unbindRepo() {
+  const c = syncCfg();
+  if (!c.repo) return toast('还没有绑定仓库');
+  askConfirm({
+    title: '解绑仓库',
+    text: `将清除本机的同步配置（${c.repo || '未配置'}）。本机作品不会丢失，只是断开与 GitHub 的连接。`,
+    ok: '解绑',
+    danger: true,
+  }).then((ok) => {
+    if (!ok) return;
+    window.LyraGitHub.cfgSet({ repo: '', branch: '', path: 'lyra', token: '', lastSha: '' });
+    fillSyncForm();
+    syncStatus('未配置');
+    toast('已解绑仓库');
+  });
+}
+
 function askConflict(title, text) {
   return new Promise((res) => {
     const box = $('#conflict');
@@ -2802,6 +2819,7 @@ function bind() {
   if ($('#btnSyncTest')) $('#btnSyncTest').addEventListener('click', gitTest);
   if ($('#btnPush')) $('#btnPush').addEventListener('click', () => gitPush());
   if ($('#btnPull')) $('#btnPull').addEventListener('click', () => gitPull());
+  if ($('#btnUnbind')) $('#btnUnbind').addEventListener('click', unbindRepo);
   if ($('#btnRead')) $('#btnRead').addEventListener('click', () => { closeSync(); openRead(); });
   $('#btnFocus').addEventListener('click', toggleFocus);
   $('#btnFull').addEventListener('click', toggleFull);
