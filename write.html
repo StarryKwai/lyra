@@ -44,6 +44,9 @@ try { var t = (JSON.parse(localStorage.getItem('lyra/ui') || '{}') || {}).theme;
     <button class="icon" id="btnFocus" title="专注模式 (Ctrl+.)">
       <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="3"/><path d="M3 8V5a2 2 0 0 1 2-2h3M21 8V5a2 2 0 0 1-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M21 16v3a2 2 0 0 1-2 2h-3"/></svg>
     </button>
+    <button class="icon" id="btnFull" title="全屏模式 (F11)">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3"/></svg>
+    </button>
     <button class="icon" id="btnPalette" title="命令面板 (Ctrl+K)">
       <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m4 12 9-9 7 7-9 9H4v-7Z"/></svg>
     </button>
@@ -115,6 +118,20 @@ try { var t = (JSON.parse(localStorage.getItem('lyra/ui') || '{}') || {}).theme;
       </div>
 
       <div id="editor" class="editor" contenteditable="true" spellcheck="false" role="textbox" aria-multiline="true"></div>
+
+      <!-- 选中文字时浮出的格式工具条（Word 式操作，不懂 Markdown 也能排版） -->
+      <div id="fmtBar" class="fmt-bar" hidden>
+        <button class="fmt-btn" data-cmd="bold" title="加粗 (Ctrl+B)"><b>B</b></button>
+        <button class="fmt-btn" data-cmd="italic" title="斜体 (Ctrl+I)"><i>I</i></button>
+        <button class="fmt-btn" data-cmd="strikeThrough" title="删除线"><s>S</s></button>
+        <button class="fmt-btn" data-cmd="code" title="行内代码"><code>&lt;/&gt;</code></button>
+        <span class="fmt-sep"></span>
+        <button class="fmt-btn" data-block="h1" title="一级标题">H1</button>
+        <button class="fmt-btn" data-block="h2" title="二级标题">H2</button>
+        <button class="fmt-btn" data-block="h3" title="三级标题">H3</button>
+        <button class="fmt-btn" data-block="quote" title="引用">❝</button>
+        <button class="fmt-btn" data-block="hr" title="分隔线">—</button>
+      </div>
 
       <article id="manuscript" class="manuscript" hidden></article>
 

@@ -2390,6 +2390,9 @@ const COMMANDS = [
   { name: '打印 / 存为 PDF', hint: 'Ctrl+P', run: () => { setView('book'); setTimeout(() => window.print(), 120); } },
   { name: '立即快照', run: () => makeSnapshot('manual') },
   { name: '专注模式', hint: 'Ctrl+.', run: toggleFocus },
+  { name: '全屏模式', hint: 'F11', run: toggleFull },
+  { name: '加粗', hint: 'Ctrl+B', run: () => applyInline('bold') },
+  { name: '斜体', hint: 'Ctrl+I', run: () => applyInline('italic') },
   { name: '切换深浅', run: () => { ui.theme = (ui.theme === 'sky' || ui.theme === 'night') ? 'paper' : 'sky'; applyUI(); } },
   { name: '写作视图 / 成品视图', run: () => setView(state.view === 'edit' ? 'book' : 'edit') },
   { name: '重命名当前作品', run: () => $('#docTitle').focus() },
@@ -2591,6 +2594,73 @@ async function newWork(groupId) {
   $('#docTitle').select();
 }
 
+/* ---------- 浮动格式工具条（选中文字即排版） ---------- */
+
+function updateFmtBar() {
+  const bar = $('#fmtBar');
+  if (!bar) return;
+  const sel = window.getSelection();
+  if (!sel || !sel.rangeCount || sel.isCollapsed) { bar.hidden = true; return; }
+  const ed = editorEl();
+  if (!ed || !ed.contains(sel.anchorNode)) { bar.hidden = true; return; }
+  const rect = sel.getRangeAt(0).getBoundingClientRect();
+  if (!rect.width && !rect.height) { bar.hidden = true; return; }
+  bar.hidden = false;
+  const bw = bar.offsetWidth, bh = bar.offsetHeight;
+  let top = rect.top - bh - 8;
+  if (top < 52) top = rect.bottom + 8;
+  let left = rect.left + rect.width / 2;
+  left = Math.max(bw / 2 + 8, Math.min(innerWidth - bw / 2 - 8, left));
+  bar.style.top = top + 'px';
+  bar.style.left = left + 'px';
+}
+
+function applyInline(cmd) {
+  if (cmd === 'code') {
+    const sel = window.getSelection();
+    if (!sel.rangeCount || sel.isCollapsed) return;
+    const text = sel.toString();
+    if (!text) return;
+    document.execCommand('insertHTML', false, '<code>' + esc(text) + '</code>');
+  } else {
+    document.execCommand(cmd);
+  }
+  syncFromDom();
+  scheduleSave();
+}
+
+function setupFmtBar() {
+  const bar = $('#fmtBar');
+  if (!bar) return;
+  bar.addEventListener('mousedown', (e) => e.preventDefault());
+  bar.addEventListener('click', (e) => {
+    const btn = e.target.closest('.fmt-btn');
+    if (!btn) return;
+    if (btn.dataset.cmd) { applyInline(btn.dataset.cmd); updateFmtBar(); }
+    else if (btn.dataset.block) {
+      const p = currentPara();
+      if (p) setType(p.dataset.id, btn.dataset.block);
+    }
+  });
+}
+
+/* ---------- 全屏模式 ---------- */
+
+function toggleFull() {
+  if (!document.documentElement.requestFullscreen) { toggleFocus(); return; }
+  if (document.fullscreenElement) document.exitFullscreen();
+  else document.documentElement.requestFullscreen().catch(() => {});
+}
+
+function onFullScreenChange() {
+  const on = !!document.fullscreenElement;
+  document.body.classList.toggle('fullscreen', on);
+  if (on && !document.body.classList.contains('focus')) {
+    document.body.classList.add('focus', 'focusmode');
+    const bf = $('#btnFocus'); if (bf) bf.classList.add('on');
+  }
+}
+
 /* ---------- bind ---------- */
 
 function bind() {
@@ -2665,11 +2735,14 @@ function bind() {
     scheduleUI();
   });
 
+  let fmtRaf = 0;
   document.addEventListener('selectionchange', () => {
     const sel = window.getSelection();
     if (!sel || !sel.rangeCount) return;
     const c = sel.getRangeAt(0).startContainer;
     if (c === ed || ed.contains(c)) updateActive();
+    cancelAnimationFrame(fmtRaf);
+    fmtRaf = requestAnimationFrame(updateFmtBar);
   });
 
   // 点空白处，把光标送到最后一段（像 Word）
@@ -2731,6 +2804,9 @@ function bind() {
   if ($('#btnPull')) $('#btnPull').addEventListener('click', () => gitPull());
   if ($('#btnRead')) $('#btnRead').addEventListener('click', () => { closeSync(); openRead(); });
   $('#btnFocus').addEventListener('click', toggleFocus);
+  $('#btnFull').addEventListener('click', toggleFull);
+  document.addEventListener('fullscreenchange', onFullScreenChange);
+  setupFmtBar();
   $('#btnPalette').addEventListener('click', openPalette);
   $('#btnSnap').addEventListener('click', () => makeSnapshot('manual'));
 
@@ -2779,6 +2855,8 @@ function bind() {
         '  Backspace      段首退格 → 并入上一段',
         '  Del            段尾向后并段',
         '  **文字**       边写边变成粗体（*斜体*、`代码` 同理）',
+        '  选中文字       弹出格式工具条（加粗 / 斜体 / 标题 / 引用）',
+        '  Ctrl+B / I     加粗 / 斜体',
         '  悬停段首 ⠿      改类型 / 上移 / 下移 / 删除',
         '  Ctrl+Alt+0~3   正文 / 一 / 二 / 三级标题',
         '',
@@ -2808,6 +2886,7 @@ function bind() {
         '  Ctrl+S         立刻保存到本地',
         '  Ctrl+K         命令面板',
         '  Ctrl+. / Esc   专注模式',
+        '  F11            全屏模式（隐藏浏览器栏，沉浸写作）',
         '  Ctrl+Shift+S   立即快照',
         '  Ctrl+N         新建作品',
         '  Ctrl+P         打印 / 存为 PDF',
