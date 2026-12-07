@@ -38,8 +38,11 @@
 .sn-links .sn-link.on { opacity: 1; font-weight: 600; }
 
 /* 顶栏的骨相在这里定死一次：三页（主页浮层 / 仓库条 / 写作台）同高、同边距，
-   切换页面时品牌与右侧入口不会左右挪半格。 */
-.sitenav, .bar, .topbar { height: 54px; padding: 0 34px; }
+   切换页面时品牌与右侧入口不会左右挪半格。
+   高度抽成 --bar-h：写作台的抽屉、正文区高度都要减掉它，写死数字迟早对不上
+   （之前就是 46 → 54 改了顶栏、抽屉还停在 46，抽屉顶上被压掉 8px）。 */
+:root { --bar-h: 54px; }
+.sitenav, .bar, .topbar { height: var(--bar-h); padding: 0 34px; }
 .sitenav, .bar { gap: 30px; align-items: center; }
 .sn-brand, .sn-links, .nav-side, .bar-side { align-items: center; }
 .sitenav .nav-side, .bar .bar-side { align-self: center; align-items: center; }
@@ -56,7 +59,7 @@
 .sn-theme, .sn-sep { align-self: center; }
 
 @media (max-width: 900px) {
-  .sitenav, .bar, .topbar { height: 54px; padding: 0 20px; }
+  .sitenav, .bar, .topbar { height: var(--bar-h); padding: 0 20px; }
   .sitenav, .bar { gap: 18px; }
 }
 

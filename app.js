@@ -439,10 +439,13 @@ async function flush() {
 function setSaveState(kind, t) {
   const el = $('#saveState');
   if (!el) return;
+  /* 手机端顶栏不显示这一行，只在这两种情况下浮成一颗小药丸：
+     失败必须让人看见（否则以为存上了），平时保持安静 */
+  el.dataset.kind = kind;
   if (kind === 'busy') { el.textContent = '保存中…'; el.classList.add('busy'); return; }
   el.classList.remove('busy');
   if (kind === 'saved') el.textContent = '已保存 · ' + (t ? t.toTimeString().slice(0, 5) : '');
-  if (kind === 'fail') el.textContent = '保存失败 · 点此重试';
+  if (kind === 'fail') el.textContent = '保存失败 · 再改一次会重试';
 }
 
 /* =========================================================

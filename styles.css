@@ -48,7 +48,9 @@ input, textarea, select { font-family: inherit; color: inherit; }
 .topbar {
   /* 高度与左右边距在 nav.css（三页统一） */
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  /* 右边那格按内容定宽、左边那格吃掉剩下的：位置不够时该收的是左侧站内入口，
+     右侧工具不能被压窄 —— 之前两格都是 1fr，「导出」被挤成竖排两个字还盖住了「写作台」 */
+  grid-template-columns: minmax(0, 1fr) auto max-content;
   align-items: center;
   border-bottom: 1px solid var(--line);
   background: var(--paper);
@@ -93,6 +95,11 @@ input, textarea, select { font-family: inherit; color: inherit; }
 }
 .seg.on { background: var(--paper); color: var(--ink); }
 .tb-right { display: flex; align-items: center; justify-content: flex-end; gap: 6px; }
+/* 顶栏里的东西一律不换行、不被压扁：挤不下时让位的应该是左边那串站内入口 */
+.topbar button, .topbar a { white-space: nowrap; }
+.tb-left > *, .tb-right > * { flex: 0 0 auto; }
+/* 左格真要放不下时，宁可把站内入口整块裁掉，也别让它钻到右侧工具底下 */
+.tb-left .sn-links { overflow: hidden; }
 .save-state { font-size: 11px; color: var(--muted); margin-right: 6px; letter-spacing: .04em; white-space: nowrap; }
 .save-state.busy { color: var(--accent); }
 .icon {
@@ -112,7 +119,7 @@ input, textarea, select { font-family: inherit; color: inherit; }
 .layout {
   display: grid;
   grid-template-columns: var(--col-proj) var(--col-work) minmax(0, 1fr) var(--col-rail);
-  height: calc(100% - 46px);
+  height: calc(100% - var(--bar-h));
 }
 body.focus .layout { grid-template-columns: 0 0 minmax(0, 1fr) 0; }
 
@@ -204,6 +211,18 @@ body.focus .topbar .sn-sep { opacity: 0; pointer-events: none; }
   font-size: 11.5px; text-align: left; padding: 4px 4px; border-radius: 5px;
 }
 .linkbtn:hover { color: var(--accent); background: var(--soft); }
+
+/* 手机上被顶栏让出去的站内入口落在这里；桌面有顶栏，这组不出现 */
+.rail-nav {
+  display: none; gap: 16px;
+  padding: 10px 4px 2px; margin-top: 8px;
+  border-top: 1px solid var(--line);
+}
+.rail-nav a {
+  font-size: 11.5px; letter-spacing: .06em;
+  color: var(--muted); text-decoration: none;
+}
+.rail-nav a:hover { color: var(--accent); }
 
 /* ---------- stage ---------- */
 .stage { overflow-y: auto; padding: 44px 32px 120px; position: relative; }
@@ -528,7 +547,7 @@ body.focusmode .editor .para.sep { opacity: .45; }
 
 /* ---------- menu / toast / modal ---------- */
 .menu {
-  position: absolute; right: 14px; top: 44px; z-index: 50;
+  position: absolute; right: 14px; top: calc(var(--bar-h) + 4px); z-index: 50;
   background: var(--paper); border: 1px solid var(--line); border-radius: 9px;
   padding: 5px; display: flex; flex-direction: column; min-width: 190px;
   box-shadow: 0 12px 32px rgba(0,0,0,.12);
@@ -765,7 +784,7 @@ body.focusmode .editor .para.sep { opacity: .45; }
 
   body.drawer-rail .rail.right {
     display: flex;
-    position: fixed; top: 46px; right: 0; bottom: 0; z-index: 60;
+    position: fixed; top: var(--bar-h); right: 0; bottom: 0; z-index: 60;
     width: min(88vw, 330px);
     border-left: 1px solid var(--line);
     box-shadow: -18px 0 48px rgba(20, 18, 16, .14);
@@ -802,7 +821,7 @@ body.focusmode .editor .para.sep { opacity: .45; }
   body.drawer-proj .rail.projects,
   body.drawer-work .rail.works {
     display: flex;
-    position: fixed; top: 46px; left: 0; bottom: 0; z-index: 60;
+    position: fixed; top: var(--bar-h); left: 0; bottom: 0; z-index: 60;
     width: min(84vw, 320px);
     border-right: 1px solid var(--line);
     box-shadow: 18px 0 48px rgba(20, 18, 16, .14);
@@ -828,10 +847,40 @@ body.focusmode .editor .para.sep { opacity: .45; }
   .stage { padding: 22px 16px 120px; }
   .doc-title { font-size: 23px; }
   .topbar .center { display: none; }
-  .save-state { display: none; }
-  .ghost { padding: 5px 9px; }
+  /* 手机上顶栏不摆这行字（挤不下），改成只在「保存失败」时浮一颗药丸。
+     平时安静，出事才说话 —— 但出事必须说话。 */
+  .save-state {
+    display: block; position: fixed; left: 50%; z-index: 58;
+    bottom: calc(18px + env(safe-area-inset-bottom));
+    margin: 0; padding: 6px 15px; border-radius: 20px;
+    background: var(--panel); border: 1px solid var(--line);
+    font-size: 11.5px; letter-spacing: .04em;
+    opacity: 0; transform: translate(-50%, 8px); pointer-events: none;
+    transition: opacity .26s ease, transform .26s ease;
+  }
+  .save-state[data-kind="fail"] {
+    opacity: 1; transform: translate(-50%, 0);
+    color: #E3A895; border-color: #6E453B;
+  }
   /* 手机上命令面板与专注模式都靠键盘，藏掉给顶栏腾地方 */
   #btnPalette, #btnFocus { display: none; }
+
+  /* 顶栏只留「☰ · ✦Lyra · 作品 ｜ 排版 · 导出 · 深浅」。
+     当前页的入口（写作台）在这儿点了也没反应，让它退场；
+     使用说明与仓库挪到 ☰ 抽屉底部 —— 54px 里塞七个入口，就是上一版挤成一团的样子。 */
+  .topbar .sn-links .sn-link.on { display: none; }
+  .topbar .tb-right .sn-link,
+  .topbar .sn-sep { display: none; }
+  .tb-right { gap: 4px; }
+  /* 手指比鼠标粗：图标与导出给到 32–34，54 的高度容得下 */
+  .topbar .icon { width: 34px; height: 34px; }
+  .ghost {
+    display: inline-flex; align-items: center; height: 32px;
+    padding: 0 12px; font-size: 12.5px;
+  }
+  .sn-theme { width: 30px; height: 30px; }
+  /* 抽屉底部补回被顶栏让出去的两处站内入口 */
+  .rail-nav { display: flex; }
 }
 
 /* 极窄屏（320–380）：再让一步；深浅切换是唯一的主题入口，留着 */

@@ -82,6 +82,11 @@ try { var t = (JSON.parse(localStorage.getItem('lyra/ui') || '{}') || {}).theme;
     <div class="rail-foot">
       <button class="linkbtn" id="btnImport">导入备份</button>
       <button class="linkbtn" id="btnAbout">关于与快捷键</button>
+      <!-- 手机端顶栏放不下这两处入口，收在抽屉底部（桌面由顶栏负责，这里 display:none） -->
+      <nav class="rail-nav" aria-label="站内">
+        <a href="guide.html">使用说明</a>
+        <a href="read.html?bind=1" data-save-first>仓库</a>
+      </nav>
     </div>
   </aside>
 
