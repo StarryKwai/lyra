@@ -223,6 +223,8 @@
       if (q) { flush(); out.blocks.push({ type: 'quote', md: q[1] }); return; }
       const n = line.match(/^\s*※\s?(.*)$/);
       if (n) { flush(); out.blocks.push({ type: 'note', md: n[1] }); return; }
+      const im = line.match(/^!\[([^\]]*)\]\(([^)]+)\)\s*$/);
+      if (im) { flush(); out.blocks.push({ type: 'img', md: line.trim() }); return; }
       buf.push(line);
     });
     flush();
@@ -408,6 +410,12 @@
   function blockHtml(b) {
     const md = b.md || '';
     if (b.type === 'hr') return '<hr>';
+    if (b.type === 'img') {
+      const m = md.match(/^!\[([^\]]*)\]\(([^)]+)\)\s*$/);
+      const src = m ? m[2] : md.trim();
+      const alt = m ? m[1] : '';
+      return `<figure class="rd-img"><img src="${src}" alt="${alt.replace(/"/g, '&quot;')}" loading="lazy">` + (alt ? `<figcaption>${inlineHtml(alt)}</figcaption>` : '') + '</figure>';
+    }
     if (b.type === 'h1') return `<h1>${inlineHtml(md)}</h1>`;
     if (b.type === 'h2') return `<h2>${inlineHtml(md)}</h2>`;
     if (b.type === 'h3') return `<h3>${inlineHtml(md)}</h3>`;

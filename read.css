@@ -351,6 +351,22 @@ button { font: inherit; color: inherit; }
   font-size: 11px; letter-spacing: .8em;
 }
 .read-body hr::before { content: '· · ·'; }
+.read-body .rd-img {
+  margin: 1.4em 0;
+  text-align: center;
+}
+.read-body .rd-img img {
+  max-width: 100%;
+  max-height: 520px;
+  border-radius: 8px;
+  box-shadow: 0 2px 12px rgba(20, 18, 16, .1);
+}
+.read-body .rd-img figcaption {
+  margin-top: 6px;
+  font-size: .82em;
+  color: var(--muted);
+  letter-spacing: .02em;
+}
 .read-body strong { font-weight: 600; }
 .read-body em { font-style: italic; }
 .read-body code {

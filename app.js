@@ -312,6 +312,328 @@ function blockAt(id) {
 
 function countWords(s) {
   if (!s) return 0;
+  if (/^!\[[^\]]*\]\([^)]+\)\s*$/.test(s.trim())) return 0;
+  const cjk = (s.match(/[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]/g) || []).length;
+  const latin = (s.match(/[A-Za-z0-9]+(?:['\u2019-][A-Za-z0-9]+)*/g) || []).length;
+  return cjk + latin;
+}
+
+function totalWords() {
+  return state.blocks.reduce((n, b) => (b.type === 'img' ? n : n + countWords(b.md)), 0);
+} Lyra · 本地优先的写作台 · v0.6
+   写作区是一整篇连续文档（类 WPS / Word）：回车即新段，退格即并段。
+   **粗体** / *斜体* / `代码` 在正文里边写边生效，但数据真源仍是带标记的 Markdown。
+   左栏改为可收缩的一级分类栏（类 Ulysses）；右栏是 Word 式导航窗格。
+   云端备份走 GitHub Git Data API，一次提交改完所有文件，冲突必先问人。 */
+
+const DB_NAME = 'lyra';
+const DB_VER = 2;
+const UI_KEY = 'lyra/ui';
+const TODAY_KEY = 'lyra/today';
+const THEME_VER_KEY = 'lyra/theme-ver';
+const THEME_LABEL = { sky: '夜空', paper: '纸白', night: '墨黑', sepia: '旧纸' };
+
+const $ = (s, r = document) => r.querySelector(s);
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const now = () => Date.now();
+
+const state = {
+  db: null,
+  works: [],
+  trash: [],
+  groups: [],
+  workId: null,
+  blocks: [],
+  dirty: new Set(),
+  structDirty: false,
+  saveTimer: null,
+  view: 'edit',
+  collapsed: new Set(),
+  openGroups: new Set(),
+  navQuery: '',
+  pick: 'all',
+  handleId: null,
+  composing: false,
+  activeId: null,
+  syncBusy: false,
+};
+
+const FONT_STACKS = {
+  song: '"Source Han Serif SC", "Noto Serif SC", "Songti SC", "STSong", SimSun, Georgia, serif',
+  kai: '"Kaiti SC", "STKaiti", "KaiTi", "楷体", STKaiti, serif',
+  hei: '"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif',
+  fang: '"FangSong", "STFangsong", "仿宋", FangSong_GB2312, serif',
+  system: 'system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif',
+};
+
+const TYPO_DEFAULT = {
+  font: 'song', size: 18, lh: 1.95, ls: 0.015, indent: 2, gap: 0, width: 680, typewriter: true,
+};
+
+const ui = Object.assign(
+  { theme: 'sky', goal: 800, shut: {}, syncOpen: false, hints: {}, typeOpen: true, shutProj: false, shutWork: false },
+  TYPO_DEFAULT,
+  JSON.parse(localStorage.getItem(UI_KEY) || '{}')
+);
+/* 主题换到「夜空」这一版：老存档里的 paper 一次性搬过去，
+   之后用户自己点顶栏那颗按钮切到哪套就记哪套，不再被改。 */
+if (localStorage.getItem(THEME_VER_KEY) !== '2') {
+  ui.theme = 'sky';
+  localStorage.setItem(THEME_VER_KEY, '2');
+}
+if (!ui.shut) ui.shut = {};
+if (!ui.hints) ui.hints = {};
+// 旧版只存过 serif / sans 两个值，迁移到字体族
+if (ui.font === 'serif') ui.font = 'song';
+if (ui.font === 'sans') ui.font = 'hei';
+
+/* ---------- 崩溃可见化 ---------- */
+
+function showCrash(msg) {
+  let el = document.querySelector('.crash');
+  if (!el) {
+    el = document.createElement('div');
+    el.className = 'crash';
+    document.body.appendChild(el);
+  }
+  el.textContent += msg + '\n';
+}
+
+window.addEventListener('error', (e) => showCrash('运行出错：' + (e.message || e.error)));
+window.addEventListener('unhandledrejection', (e) => showCrash('异步出错：' + (e.reason && e.reason.message ? e.reason.message : e.reason)));
+
+/* ---------- IndexedDB ---------- */
+
+function openDB() {
+  return new Promise((res, rej) => {
+    const r = indexedDB.open(DB_NAME, DB_VER);
+    r.onupgradeneeded = (e) => {
+      const d = e.target.result;
+      if (!d.objectStoreNames.contains('works')) d.createObjectStore('works', { keyPath: 'id' });
+      if (!d.objectStoreNames.contains('blocks')) {
+        const s = d.createObjectStore('blocks', { keyPath: 'id' });
+        s.createIndex('workId', 'workId');
+      }
+      if (!d.objectStoreNames.contains('snapshots')) {
+        const s = d.createObjectStore('snapshots', { keyPath: 'id' });
+        s.createIndex('workId', 'workId');
+      }
+      if (!d.objectStoreNames.contains('meta')) d.createObjectStore('meta', { keyPath: 'key' });
+      if (!d.objectStoreNames.contains('groups')) d.createObjectStore('groups', { keyPath: 'id' });
+    };
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+  });
+}
+
+const req = (r) => new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+
+const dbAll = (store) => req(state.db.transaction(store).objectStore(store).getAll());
+const dbPut = (store, val) => req(state.db.transaction(store, 'readwrite').objectStore(store).put(val));
+const dbDel = (store, key) => req(state.db.transaction(store, 'readwrite').objectStore(store).delete(key));
+const dbGet = (store, key) => req(state.db.transaction(store).objectStore(store).get(key));
+
+/* ---------- model ---------- */
+
+const LEVEL = { h1: 1, h2: 2, h3: 3 };
+const isHead = (t) => t === 'h1' || t === 'h2' || t === 'h3';
+const TYPE_LABEL = { p: '正文', h1: '一级标题', h2: '二级标题', h3: '三级标题', quote: '引用', note: '注', hr: '分隔线' };
+
+/* =========================================================
+   行内标记：Markdown 是真源，DOM 只是渲染
+   ---------------------------------------------------------
+   为什么这样做：数据必须能原样导出成 md，所以段落里存的永远是 `**这样**`；
+   但 DOM 里渲染成 <strong>，看得见粗细，看不见星号。
+   光标不丢的做法：改动前后都用「可见字符偏移」定位——星号不计宽，所以偏移不变。
+   ========================================================= */
+
+const TAG_OF = { strong: 'strong', em: 'em', code: 'code', del: 'del' };
+const WRAP_OF = { STRONG: '**', B: '**', EM: '*', I: '*', CODE: '`', DEL: '~~', S: '~~' };
+
+/* 把 md 切成「文字 / 加粗 / 斜体 / 代码 / 删除线」的记号；未闭合的一律当普通文字 */
+function tokenizeInline(src) {
+  const s = String(src || '');
+  const out = [];
+  let buf = '';
+  const flush = () => {
+    if (buf) { out.push({ kind: 'text', raw: buf, inner: buf, open: 0 }); buf = ''; }
+  };
+  const hit = (from, ch) => {
+    const j = s.indexOf(ch, from);
+    if (j < 0) return -1;
+    return s.slice(from, j).includes('\n') ? -1 : j;
+  };
+  let i = 0;
+  while (i < s.length) {
+    const c = s[i];
+    if (c === '`') {
+      const j = hit(i + 1, '`');
+      if (j > i + 1) { flush(); out.push({ kind: 'code', raw: s.slice(i, j + 1), inner: s.slice(i + 1, j), open: 1 }); i = j + 1; continue; }
+    }
+    if (c === '*' && s[i + 1] === '*') {
+      const j = hit(i + 2, '**');
+      if (j > i + 2) { flush(); out.push({ kind: 'strong', raw: s.slice(i, j + 2), inner: s.slice(i + 2, j), open: 2 }); i = j + 2; continue; }
+    }
+    if (c === '~' && s[i + 1] === '~') {
+      const j = hit(i + 2, '~~');
+      if (j > i + 2) { flush(); out.push({ kind: 'del', raw: s.slice(i, j + 2), inner: s.slice(i + 2, j), open: 2 }); i = j + 2; continue; }
+    }
+    if (c === '*' && s[i + 1] !== '*') {
+      const j = hit(i + 1, '*');
+      if (j > i + 1 && s[j + 1] !== '*') { flush(); out.push({ kind: 'em', raw: s.slice(i, j + 1), inner: s.slice(i + 1, j), open: 1 }); i = j + 1; continue; }
+    }
+    buf += c;
+    i += 1;
+  }
+  flush();
+  return out;
+}
+
+function inlineHtml(md) {
+  return tokenizeInline(md)
+    .map((t) => (t.kind === 'text' ? esc(t.inner) : `<${TAG_OF[t.kind]}>${esc(t.inner)}</${TAG_OF[t.kind]}>`))
+    .join('');
+}
+
+/* DOM → md；limit 为「可见字符偏移」时，顺带算出该位置的 md 偏移 */
+function serializePara(el, limit) {
+  let md = '';
+  let count = 0;
+  let at = null;
+  (function walk(node) {
+    const kids = node.childNodes;
+    for (let i = 0; i < kids.length; i++) {
+      if (limit != null && at === null && count >= limit) at = md.length;
+      const c = kids[i];
+      if (c.nodeType === 3) {
+        const v = c.nodeValue || '';
+        if (limit != null && at === null && count + v.length >= limit) {
+          const k = limit - count;
+          md += v.slice(0, k);
+          at = md.length;
+          md += v.slice(k);
+          count += v.length;
+          continue;
+        }
+        md += v;
+        count += v.length;
+      } else if (c.nodeName === 'BR') {
+        md += '\n';
+        count += 1;
+        if (limit != null && at === null && count >= limit) at = md.length;
+      } else if (c.nodeType === 1) {
+        const w = WRAP_OF[c.nodeName] || '';
+        md += w;
+        walk(c);
+        md += w;
+      }
+    }
+  })(el);
+  if (limit != null && at === null) at = md.length;
+  return { md: md.replace(/\u00a0/g, ' ').replace(/\u200b/g, ''), at };
+}
+
+function nodeWidth(n) {
+  if (!n) return 0;
+  if (n.nodeType === 3) return (n.nodeValue || '').length;
+  if (n.nodeName === 'BR') return 1;
+  let w = 0;
+  (function walk(x) {
+    for (const c of x.childNodes) {
+      if (c.nodeType === 3) w += (c.nodeValue || '').length;
+      else if (c.nodeName === 'BR') w += 1;
+      else if (c.nodeType === 1) walk(c);
+    }
+  })(n);
+  return w;
+}
+
+/* 光标当前在段落里的「可见字符偏移」，与 serializePara 的口径一致 */
+function textOffsetAt(el, range) {
+  const sc = range.startContainer;
+  const so = range.startOffset;
+  let count = 0;
+  let res = null;
+  (function walk(node) {
+    if (res !== null) return;
+    if (node === sc) {
+      if (node.nodeType === 3) { res = count + so; return; }
+      const kids = node.childNodes;
+      for (let i = 0; i < so && i < kids.length; i++) count += nodeWidth(kids[i]);
+      res = count;
+      return;
+    }
+    if (node.nodeType === 3) { count += (node.nodeValue || '').length; return; }
+    if (node.nodeName === 'BR') { count += 1; return; }
+    if (node.nodeType === 1) {
+      for (const c of node.childNodes) { walk(c); if (res !== null) return; }
+    }
+  })(el);
+  return res === null ? count : res;
+}
+
+/* md 偏移 → 可见字符偏移（星号、反引号不占宽） */
+function mdToTextOffset(md, mdOff) {
+  let mp = 0;
+  let dp = 0;
+  for (const t of tokenizeInline(md)) {
+    if (mdOff <= mp + t.raw.length) {
+      const inRaw = mdOff - mp;
+      if (t.kind === 'text') return dp + inRaw;
+      if (inRaw <= t.open) return dp;
+      return dp + Math.min(t.inner.length, inRaw - t.open);
+    }
+    mp += t.raw.length;
+    dp += t.inner.length;
+  }
+  return dp;
+}
+
+function setParaHtml(p, md) {
+  p.innerHTML = inlineHtml(md);
+}
+
+/* 只对光标所在段做一次「重绘成粗体/斜体」，并且只在 HTML 真变了的时候动 DOM */
+function decorate(p) {
+  if (!p || state.composing || state.view !== 'edit') return;
+  if (p.dataset.type === 'hr') return;
+  const b = blockAt(p.dataset.id);
+  if (!b) return;
+  const html = inlineHtml(b.md);
+  if (p.innerHTML === html) return;
+  const sel = window.getSelection();
+  if (!sel || !sel.rangeCount) return;
+  const r = sel.getRangeAt(0);
+  if (!r.collapsed || !p.contains(r.startContainer)) return;
+  const mdOff = serializePara(p, textOffsetAt(p, r)).at;
+  p.innerHTML = html;
+  placeCaret(p, mdToTextOffset(b.md, mdOff));
+}
+
+function decorateAll() {
+  [...editorEl().children].forEach((el) => {
+    if (!el.classList.contains('para') || el.dataset.type === 'hr') return;
+    const b = blockAt(el.dataset.id);
+    if (!b) return;
+    const html = inlineHtml(b.md);
+    if (el.innerHTML !== html) el.innerHTML = html;
+  });
+}
+
+function mkBlock(md = '', type = 'p') {
+  return { id: uid(), workId: state.workId, type, md, order: 0, tags: [], status: 'draft', createdAt: now(), updatedAt: now() };
+}
+
+function currentWork() {
+  return state.works.find((w) => w.id === state.workId) || null;
+}
+
+function blockAt(id) {
+  return state.blocks.find((b) => b.id === id) || null;
+}
+
+function countWords(s) {
+  if (!s) return 0;
   const cjk = (s.match(/[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]/g) || []).length;
   const latin = (s.match(/[A-Za-z0-9]+(?:['\u2019-][A-Za-z0-9]+)*/g) || []).length;
   return cjk + latin;
@@ -520,6 +842,28 @@ function makePara(b) {
     d.appendChild(s);
     return d;
   }
+  if (b.type === 'img') {
+    const d = document.createElement('div');
+    d.className = 'para img-block';
+    d.dataset.id = b.id;
+    d.dataset.type = 'img';
+    d.contentEditable = 'false';
+    const m = b.md.match(/^!\[([^\]]*)\]\(([^)]+)\)\s*$/);
+    const src = m ? m[2] : b.md.trim();
+    const alt = m ? m[1] : '';
+    const img = document.createElement('img');
+    img.src = src;
+    img.alt = alt;
+    img.loading = 'lazy';
+    d.appendChild(img);
+    if (alt) {
+      const cap = document.createElement('div');
+      cap.className = 'img-cap';
+      cap.textContent = alt;
+      d.appendChild(cap);
+    }
+    return d;
+  }
   const p = document.createElement('p');
   p.className = 'para';
   p.dataset.id = b.id;
@@ -654,13 +998,14 @@ function syncFromDom() {
   kids.forEach((el) => {
     const type = el.dataset.type || 'p';
     if (!el.dataset.id) el.dataset.id = uid();
-    const md = type === 'hr' ? '' : serializePara(el).md;
     let b = blockAt(el.dataset.id);
     if (!b) {
       b = mkBlock('', type);
       b.id = el.dataset.id;
       struct = true;
     }
+    // hr 和 img 保留原 md（DOM 只是渲染，不回读）
+    const md = (type === 'hr') ? '' : (type === 'img' ? b.md : serializePara(el).md);
     if (b.md !== md) {
       const delta = countWords(md) - countWords(b.md);
       if (delta > 0) addToday(delta);
@@ -874,6 +1219,8 @@ function insertParaAfter(el) {
 function parseLine(line) {
   const t = line.replace(/\s+$/, '');
   if (/^\s*([-*_])\1{2,}\s*$/.test(t)) return { type: 'hr', md: '' };
+  const im = t.match(/^!\[([^\]]*)\]\(([^)]+)\)\s*$/);
+  if (im) return { type: 'img', md: t };
   const h = t.match(/^\s{0,3}(#{1,3})\s+(.*)$/);
   if (h) return { type: 'h' + h[1].length, md: h[2].trim() };
   const q = t.match(/^\s*>\s?(.*)$/);
@@ -881,9 +1228,56 @@ function parseLine(line) {
   return { type: 'p', md: t };
 }
 
+function insertImageFile(file) {
+  const reader = new FileReader();
+  reader.onload = () => {
+    const src = reader.result;
+    // 小图压缩：超过 1200px 缩到 1200px，JPEG 0.85
+    const img = new Image();
+    img.onload = () => {
+      let url = src;
+      const MAX = 1200;
+      if (img.width > MAX || img.height > MAX) {
+        const c = document.createElement('canvas');
+        const ratio = Math.min(MAX / img.width, MAX / img.height);
+        c.width = Math.round(img.width * ratio);
+        c.height = Math.round(img.height * ratio);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        url = c.toDataURL('image/jpeg', 0.85);
+      }
+      const alt = file.name.replace(/\.[^.]+$/, '').slice(0, 40) || '图片';
+      const b = mkBlock(`![${alt}](${url})`, 'img');
+      state.blocks.push(b);
+      state.dirty.add(b.id);
+      // 插到当前段后面
+      const cur = currentPara();
+      const el = makePara(b);
+      if (cur && cur.parentNode) cur.after(el);
+      else { const ed = editorEl(); if (ed) ed.appendChild(el); }
+      markLast();
+      state.structDirty = true;
+      scheduleSave();
+      syncFromDom();
+      uiRefresh();
+      toast('已插入图片');
+    };
+    img.onerror = () => toast('图片读取失败');
+    img.src = src;
+  };
+  reader.onerror = () => toast('文件读取失败');
+  reader.readAsDataURL(file);
+}
+
 function onPaste(e) {
   const cd = e.clipboardData || window.clipboardData;
   if (!cd) return;
+  // 图片粘贴优先
+  const files = [...(cd.files || [])].filter((f) => f.type.startsWith('image/'));
+  if (files.length) {
+    e.preventDefault();
+    files.forEach((f) => insertImageFile(f));
+    return;
+  }
   const text = cd.getData('text/plain');
   if (!text) return;
   e.preventDefault();
@@ -944,7 +1338,7 @@ function onPaste(e) {
    段落操作（悬停把手 → 小菜单）
    ========================================================= */
 
-const TYPES = ['p', 'h1', 'h2', 'h3', 'quote', 'note', 'hr'];
+const TYPES = ['p', 'h1', 'h2', 'h3', 'quote', 'note', 'hr', 'img'];
 const TYPE_HINT = { p: 'Ctrl+Alt+0', h1: 'Ctrl+Alt+1', h2: 'Ctrl+Alt+2', h3: 'Ctrl+Alt+3', quote: '', note: '', hr: '' };
 
 function setType(id, type) {
@@ -1757,6 +2151,7 @@ function blocksToMd(blocks) {
   return blocks
     .map((b) => {
       if (b.type === 'hr') return '---';
+      if (b.type === 'img') return b.md.trim();
       if (!b.md.trim()) return '';
       if (HEAD_MD[b.type]) return HEAD_MD[b.type] + b.md;
       if (b.type === 'quote') return b.md.split('\n').map((l) => '> ' + l).join('\n');
@@ -2231,6 +2626,8 @@ function parseMdDoc(text) {
     if (q) { flush(); blocks.push({ type: 'quote', md: q[1] }); return; }
     const n = line.match(/^※\s?(.*)$/);
     if (n) { flush(); blocks.push({ type: 'note', md: n[1] }); return; }
+    const im = line.match(/^!\[([^\]]*)\]\(([^)]+)\)\s*$/);
+    if (im) { flush(); blocks.push({ type: 'img', md: line.trim() }); return; }
     buf.push(line);
   });
   flush();
@@ -2646,6 +3043,14 @@ function applyInline(cmd) {
   scheduleSave();
 }
 
+function pickImage() {
+  const inp = document.createElement('input');
+  inp.type = 'file';
+  inp.accept = 'image/*';
+  inp.onchange = () => { if (inp.files[0]) insertImageFile(inp.files[0]); };
+  inp.click();
+}
+
 function setupFmtBar() {
   const bar = $('#fmtBar');
   if (!bar) return;
@@ -2658,6 +3063,7 @@ function setupFmtBar() {
       const p = currentPara();
       if (p) setType(p.dataset.id, btn.dataset.block);
     }
+    else if (btn.dataset.action === 'image') { pickImage(); }
   });
 }
 
@@ -2743,6 +3149,13 @@ function bind() {
   ed.addEventListener('input', onInput);
   ed.addEventListener('keydown', onEditorKeyDown);
   ed.addEventListener('paste', onPaste);
+  ed.addEventListener('dragover', (e) => { e.preventDefault(); });
+  ed.addEventListener('drop', (e) => {
+    const files = [...(e.dataTransfer?.files || [])].filter((f) => f.type.startsWith('image/'));
+    if (!files.length) return;
+    e.preventDefault();
+    files.forEach((f) => insertImageFile(f));
+  });
   ed.addEventListener('focus', updateActive);
   ed.addEventListener('compositionstart', () => { state.composing = true; });
   ed.addEventListener('compositionend', () => {
