@@ -1122,18 +1122,11 @@ body.focusmode .editor .para.sep { opacity: .45; }
 }
 
 /* ---------- 全屏模式 ---------- */
-body.fullscreen .layout { grid-template-columns: 0 0 minmax(0, 1fr) 0; }
-body.fullscreen .rail { opacity: 0; pointer-events: none; }
-body.fullscreen .rail-open { opacity: 0; pointer-events: none; }
 body.fullscreen .topbar .center,
 body.fullscreen .topbar .sn-links,
 body.fullscreen .topbar .sn-repo,
 body.fullscreen .topbar .sn-sep { opacity: 0; pointer-events: none; }
 body.fullscreen #btnFull { color: var(--muted); background: var(--line-soft); border-radius: 5px; }
-/* 全屏时抽屉拉开放行：覆盖上面 .rail 的 opacity:0，否则 ☰ / 排版呼出看不见 */
-body.fullscreen.drawer-proj .rail.projects,
-body.fullscreen.drawer-work .rail.works,
-body.fullscreen.drawer-rail .rail.right { opacity: 1; pointer-events: auto; }
 
 /* ---------- print ---------- */
 @media print {
