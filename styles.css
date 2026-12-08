@@ -856,6 +856,20 @@ body.focusmode .editor .para.sep { opacity: .45; }
   text-underline-offset: 3px;
 }
 .sbtn.danger-link:hover { color: #a63a24; }
+.sbtn.danger-link.subtle {
+  display: block;
+  margin: 4px auto 0;
+  padding: 3px 12px;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-size: 10px;
+  opacity: .55;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.sbtn.danger-link.subtle:hover { opacity: .9; color: #a63a24; }
 .sync-hint { margin: 10px 0 0; font-size: 10.5px; line-height: 1.7; color: var(--muted); opacity: .85; }
 
 /* ---------- 冲突提示 ---------- */

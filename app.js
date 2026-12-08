@@ -2223,6 +2223,28 @@ function unbindRepo() {
   });
 }
 
+function clearLocalCache() {
+  askConfirm({
+    title: '清除本地缓存',
+    text: '将清空本机浏览器里的全部稿件、快照和设置，无法恢复。如果绑定了仓库，清空后可以「拉取」找回远端的稿子。',
+    ok: '清空',
+    danger: true,
+  }).then((ok) => {
+    if (!ok) return;
+    const del = indexedDB.deleteDatabase('lyra');
+    del.onsuccess = () => {
+      localStorage.removeItem('lyra/ui');
+      localStorage.removeItem('lyra/today');
+      localStorage.removeItem('lyra/theme-ver');
+      localStorage.removeItem('lyra/font-ver');
+      toast('本地缓存已清空，正在刷新…');
+      setTimeout(() => location.reload(), 600);
+    };
+    del.onerror = () => toast('清除失败，请刷新后重试');
+    del.onblocked = () => toast('请关闭其他 Lyra 标签页后重试');
+  });
+}
+
 function askConflict(title, text) {
   return new Promise((res) => {
     const box = $('#conflict');
@@ -3251,6 +3273,7 @@ function bind() {
   if ($('#btnPush')) $('#btnPush').addEventListener('click', () => gitPush());
   if ($('#btnPull')) $('#btnPull').addEventListener('click', () => gitPull());
   if ($('#btnUnbind')) $('#btnUnbind').addEventListener('click', unbindRepo);
+  if ($('#btnClearCache')) $('#btnClearCache').addEventListener('click', clearLocalCache);
   if ($('#btnRead')) $('#btnRead').addEventListener('click', () => { closeSync(); openRead(); });
   $('#btnFocus').addEventListener('click', toggleFocus);
   $('#btnFull').addEventListener('click', toggleFull);

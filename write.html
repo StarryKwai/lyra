@@ -342,6 +342,7 @@ try { var t = (JSON.parse(localStorage.getItem('lyra/ui') || '{}') || {}).theme;
       <button class="sbtn ghostly" data-sync-close>关闭</button>
     </div>
     <button class="sbtn danger-link" id="btnUnbind">解绑仓库（清除本机同步配置）</button>
+    <button class="sbtn danger-link subtle" id="btnClearCache">清除本地缓存（清空本机全部稿件）</button>
     <p class="sync-hint">令牌只存在这台电脑的 localStorage 里，不会发往别处；共用电脑请随手清掉。<br>
       别的机器要读同一份稿，就让那台机器也填同一个仓库（只填仓库、不填令牌也能拉公开库）。<br>
       「只读页」会给出一串 <code>read.html?repo=…</code> 链接：<b>仓库公开</b>时谁都能打开，不需要令牌。</p>
