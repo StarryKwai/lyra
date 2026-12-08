@@ -9,7 +9,7 @@
   var btn = document.querySelector('.sn-theme');
   if (!btn) return;
 
-  var now = function () { return document.documentElement.dataset.theme || 'sky'; };
+  var now = function () { return document.documentElement.dataset.theme || 'paper'; };
 
   function sync() {
     var dark = !!DARK[now()];
@@ -18,7 +18,7 @@
     btn.setAttribute('aria-pressed', dark ? 'true' : 'false');
     // 手机地址栏的底色也跟着走
     var meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', dark ? '#121B2A' : '#FBF9F4');
+    if (meta) meta.setAttribute('content', dark ? '#000000' : '#FBF9F4');
   }
 
   btn.addEventListener('click', function () {

@@ -67,6 +67,17 @@
     let i = 0;
     while (i < s.length) {
       const c = s[i];
+      /* 文字颜色：<span style="color:#xxxxxx">…</span> */
+      if (c === '<' && s.startsWith('<span style="color:', i)) {
+        const m = s.slice(i).match(/^<span style="color:(#[0-9A-Fa-f]{3,8})">/);
+        const close = m ? s.indexOf('</span>', i + m[0].length) : -1;
+        if (m && close > i) {
+          flush();
+          out.push({ kind: 'color', color: m[1], inner: s.slice(i + m[0].length, close) });
+          i = close + 7;
+          continue;
+        }
+      }
       if (c === '`') {
         const j = hit(i + 1, '`');
         if (j > i + 1) { flush(); out.push({ kind: 'code', inner: s.slice(i + 1, j) }); i = j + 1; continue; }
@@ -92,7 +103,11 @@
 
   function inlineHtml(md) {
     return tokenizeInline(md)
-      .map((t) => (t.kind === 'text' ? esc(t.inner) : `<${TAG_OF[t.kind]}>${esc(t.inner)}</${TAG_OF[t.kind]}>`))
+      .map((t) => {
+        if (t.kind === 'text') return esc(t.inner);
+        if (t.kind === 'color') return `<span style="color:${t.color}">${inlineHtml(t.inner)}</span>`;
+        return `<${TAG_OF[t.kind]}>${esc(t.inner)}</${TAG_OF[t.kind]}>`;
+      })
       .join('');
   }
 

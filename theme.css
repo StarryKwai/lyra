@@ -1,6 +1,6 @@
 /* 三页共用的纸墨色。主题名写在 <html data-theme="..."> 上，
    写作台顶栏那颗「调色」按钮循环切换，主页与阅读页启动时从 localStorage 跟随。
-   默认 sky（夜空）—— 封面是整幅星轨，站内也该留在同一个夜里。
+   默认 paper（纸白）—— 平时以浅色为主，想看夜色点顶栏切换。
 
    每个主题除色值外还给一对 --paper-rgb / --ink-rgb：
    需要「半透明的纸/墨」时用 rgba(var(--paper-rgb), .6)，深色主题才不会写出浅色雾。 */
@@ -10,22 +10,6 @@
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 
 :root,
-[data-theme="sky"] {
-  --paper: #121B2A;
-  --paper-rgb: 18, 27, 42;
-  --paper-deep: #0D1622;
-  --panel: #182338;
-  --ink: #E9EEF7;
-  --ink-rgb: 233, 238, 247;
-  --ink-dim: rgba(233, 238, 247, .64);
-  --ink-faint: rgba(233, 238, 247, .38);
-  --muted: #8B9AB3;
-  --line: #26364F;
-  --line-soft: rgba(233, 238, 247, .09);
-  --accent: #C7A46A;        /* 星子的暖金，压在深蓝上不跳 */
-  --soft: #1B2942;
-}
-
 [data-theme="paper"] {
   --paper: #FBF9F4;
   --paper-rgb: 251, 249, 244;
@@ -40,6 +24,23 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   --line-soft: rgba(38, 34, 30, .07);
   --accent: #A64B2A;
   --soft: #F1E8DF;
+}
+
+[data-theme="sky"] {
+  /* 系统深色一路：纯黑底 + 中性灰面板 + 蓝紫强调，向 iPadOS 深色看齐 */
+  --paper: #000000;
+  --paper-rgb: 0, 0, 0;
+  --paper-deep: #000000;
+  --panel: #1C1C1E;
+  --ink: #F2F2F7;
+  --ink-rgb: 242, 242, 247;
+  --ink-dim: rgba(242, 242, 247, .62);
+  --ink-faint: rgba(242, 242, 247, .38);
+  --muted: #98989D;
+  --line: #2C2C2E;
+  --line-soft: rgba(242, 242, 247, .08);
+  --accent: #4B5BF5;        /* 系统蓝紫，深底上醒目又不刺眼 */
+  --soft: #1E1E33;
 }
 
 [data-theme="sepia"] {
@@ -76,7 +77,7 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 
 :root {
   --serif: "Source Han Serif SC", "Noto Serif SC", "Songti SC", "STSong", SimSun, Georgia, serif;
-  --sans: -apple-system, "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  --sans: "MiSans VF", "MiSans", "Microsoft YaHei", "微软雅黑", -apple-system, "PingFang SC", system-ui, sans-serif;
   --mono: ui-monospace, "SF Mono", Consolas, monospace;
 }
 

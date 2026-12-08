@@ -88,11 +88,11 @@ a { color: inherit; text-decoration: none; }
   opacity: 0;
 }
 .cover-wash {
-  background-image: url("img/night-star.jpg");
-  background-position: 50% 72%;   /* 把星抬到标题上方，别贴着字 */
-  /* 原片那颗星只有几个像素，压暗之后几乎看不见，提一点亮度把它救回来。
+  background-image: url("img/night-mountain.jpg");
+  background-position: 50% 38%;   /* 星野压在标题上方，山影落在字下方 */
+  /* 这张星野本身曝光扎实，只轻提一点：把星点提亮，又不让雾海过曝。
      明暗交给 filter 而不是压暗层：filter 能过渡，压暗层换了会瞬跳。 */
-  filter: brightness(1.38) contrast(1.06) saturate(1.02);
+  filter: brightness(1.12) contrast(1.04) saturate(1.02);
   transition: opacity 1.15s ease, filter 1.15s ease;
 }
 .cover-plate::before {

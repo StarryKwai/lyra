@@ -9,6 +9,7 @@ const DB_VER = 2;
 const UI_KEY = 'lyra/ui';
 const TODAY_KEY = 'lyra/today';
 const THEME_VER_KEY = 'lyra/theme-ver';
+const FONT_VER_KEY = 'lyra/font-ver';
 const THEME_LABEL = { sky: '夜空', paper: '纸白', night: '墨黑', sepia: '旧纸' };
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -37,6 +38,7 @@ const state = {
 };
 
 const FONT_STACKS = {
+  yahei: '"MiSans VF", "MiSans", "Microsoft YaHei", "微软雅黑", sans-serif',
   song: '"Source Han Serif SC", "Noto Serif SC", "Songti SC", "STSong", SimSun, Georgia, serif',
   kai: '"Kaiti SC", "STKaiti", "KaiTi", "楷体", STKaiti, serif',
   hei: '"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif',
@@ -44,26 +46,37 @@ const FONT_STACKS = {
   system: 'system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif',
 };
 
+const FONT_NAMES = {
+  yahei: 'MiSans', song: '宋体 · 衬线', kai: '楷体', hei: '黑体 · 无衬线', fang: '仿宋', system: '系统默认',
+};
+
 const TYPO_DEFAULT = {
-  font: 'song', size: 18, lh: 1.95, ls: 0.015, indent: 2, gap: 0, width: 680, typewriter: true,
+  font: 'yahei', size: 20, lh: 1.95, ls: 0.015, indent: 2, gap: 0, width: 680, typewriter: true,
 };
 
 const ui = Object.assign(
-  { theme: 'sky', goal: 800, shut: {}, syncOpen: false, hints: {}, typeOpen: true, shutProj: false, shutWork: false },
+  { theme: 'paper', goal: 800, shut: {}, syncOpen: false, hints: {}, typeOpen: true, shutProj: false, shutWork: false },
   TYPO_DEFAULT,
   JSON.parse(localStorage.getItem(UI_KEY) || '{}')
 );
-/* 主题换到「夜空」这一版：老存档里的 paper 一次性搬过去，
+/* 主题默认「纸白」这一版：旧存档里被翻到夜空的一次性搬回浅色，
    之后用户自己点顶栏那颗按钮切到哪套就记哪套，不再被改。 */
-if (localStorage.getItem(THEME_VER_KEY) !== '2') {
-  ui.theme = 'sky';
-  localStorage.setItem(THEME_VER_KEY, '2');
+if (localStorage.getItem(THEME_VER_KEY) !== '3') {
+  ui.theme = 'paper';
+  localStorage.setItem(THEME_VER_KEY, '3');
 }
 if (!ui.shut) ui.shut = {};
 if (!ui.hints) ui.hints = {};
 // 旧版只存过 serif / sans 两个值，迁移到字体族
 if (ui.font === 'serif') ui.font = 'song';
 if (ui.font === 'sans') ui.font = 'hei';
+/* 默认字体换「雅黑」这一版：一次性把字号也提到 20，
+   之后用户自己改了就记用户的，不再被动。 */
+if (localStorage.getItem(FONT_VER_KEY) !== '1') {
+  ui.font = 'yahei';
+  ui.size = 20;
+  localStorage.setItem(FONT_VER_KEY, '1');
+}
 
 /* ---------- 崩溃可见化 ---------- */
 
@@ -144,6 +157,18 @@ function tokenizeInline(src) {
   let i = 0;
   while (i < s.length) {
     const c = s[i];
+    /* 文字颜色：<span style="color:#xxxxxx">…</span> */
+    if (c === '<' && s.startsWith('<span style="color:', i)) {
+      const m = s.slice(i).match(/^<span style="color:(#[0-9A-Fa-f]{3,8})">/);
+      const close = m ? s.indexOf('</span>', i + m[0].length) : -1;
+      if (m && close > i) {
+        flush();
+        const raw = s.slice(i, close + 7);
+        out.push({ kind: 'color', color: m[1], raw, inner: s.slice(i + m[0].length, close), open: m[0].length });
+        i = close + 7;
+        continue;
+      }
+    }
     if (c === '`') {
       const j = hit(i + 1, '`');
       if (j > i + 1) { flush(); out.push({ kind: 'code', raw: s.slice(i, j + 1), inner: s.slice(i + 1, j), open: 1 }); i = j + 1; continue; }
@@ -169,8 +194,21 @@ function tokenizeInline(src) {
 
 function inlineHtml(md) {
   return tokenizeInline(md)
-    .map((t) => (t.kind === 'text' ? esc(t.inner) : `<${TAG_OF[t.kind]}>${esc(t.inner)}</${TAG_OF[t.kind]}>`))
+    .map((t) => {
+      if (t.kind === 'text') return esc(t.inner);
+      if (t.kind === 'color') return `<span style="color:${t.color}">${inlineHtml(t.inner)}</span>`;
+      return `<${TAG_OF[t.kind]}>${esc(t.inner)}</${TAG_OF[t.kind]}>`;
+    })
     .join('');
+}
+
+/* 颜色值归一成 #rrggbb（浏览器 style.color 常给 rgb(...)） */
+function rgbToHex(v) {
+  const s = String(v || '').trim();
+  if (/^#[0-9A-Fa-f]{3,8}$/.test(s)) return s.toLowerCase();
+  const m = s.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
+  if (!m) return '';
+  return '#' + [1, 2, 3].map((i) => Number(m[i]).toString(16).padStart(2, '0')).join('');
 }
 
 /* DOM → md；limit 为「可见字符偏移」时，顺带算出该位置的 md 偏移 */
@@ -200,10 +238,17 @@ function serializePara(el, limit) {
         count += 1;
         if (limit != null && at === null && count >= limit) at = md.length;
       } else if (c.nodeType === 1) {
-        const w = WRAP_OF[c.nodeName] || '';
-        md += w;
-        walk(c);
-        md += w;
+        const col = (c.nodeName === 'SPAN' && c.style && c.style.color) ? rgbToHex(c.style.color) : '';
+        if (col) {
+          md += '<span style="color:' + col + '">';
+          walk(c);
+          md += '</span>';
+        } else {
+          const w = WRAP_OF[c.nodeName] || '';
+          md += w;
+          walk(c);
+          md += w;
+        }
       }
     }
   })(el);
@@ -320,327 +365,6 @@ function countWords(s) {
 
 function totalWords() {
   return state.blocks.reduce((n, b) => (b.type === 'img' ? n : n + countWords(b.md)), 0);
-} Lyra · 本地优先的写作台 · v0.6
-   写作区是一整篇连续文档（类 WPS / Word）：回车即新段，退格即并段。
-   **粗体** / *斜体* / `代码` 在正文里边写边生效，但数据真源仍是带标记的 Markdown。
-   左栏改为可收缩的一级分类栏（类 Ulysses）；右栏是 Word 式导航窗格。
-   云端备份走 GitHub Git Data API，一次提交改完所有文件，冲突必先问人。 */
-
-const DB_NAME = 'lyra';
-const DB_VER = 2;
-const UI_KEY = 'lyra/ui';
-const TODAY_KEY = 'lyra/today';
-const THEME_VER_KEY = 'lyra/theme-ver';
-const THEME_LABEL = { sky: '夜空', paper: '纸白', night: '墨黑', sepia: '旧纸' };
-
-const $ = (s, r = document) => r.querySelector(s);
-const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
-const now = () => Date.now();
-
-const state = {
-  db: null,
-  works: [],
-  trash: [],
-  groups: [],
-  workId: null,
-  blocks: [],
-  dirty: new Set(),
-  structDirty: false,
-  saveTimer: null,
-  view: 'edit',
-  collapsed: new Set(),
-  openGroups: new Set(),
-  navQuery: '',
-  pick: 'all',
-  handleId: null,
-  composing: false,
-  activeId: null,
-  syncBusy: false,
-};
-
-const FONT_STACKS = {
-  song: '"Source Han Serif SC", "Noto Serif SC", "Songti SC", "STSong", SimSun, Georgia, serif',
-  kai: '"Kaiti SC", "STKaiti", "KaiTi", "楷体", STKaiti, serif',
-  hei: '"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif',
-  fang: '"FangSong", "STFangsong", "仿宋", FangSong_GB2312, serif',
-  system: 'system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif',
-};
-
-const TYPO_DEFAULT = {
-  font: 'song', size: 18, lh: 1.95, ls: 0.015, indent: 2, gap: 0, width: 680, typewriter: true,
-};
-
-const ui = Object.assign(
-  { theme: 'sky', goal: 800, shut: {}, syncOpen: false, hints: {}, typeOpen: true, shutProj: false, shutWork: false },
-  TYPO_DEFAULT,
-  JSON.parse(localStorage.getItem(UI_KEY) || '{}')
-);
-/* 主题换到「夜空」这一版：老存档里的 paper 一次性搬过去，
-   之后用户自己点顶栏那颗按钮切到哪套就记哪套，不再被改。 */
-if (localStorage.getItem(THEME_VER_KEY) !== '2') {
-  ui.theme = 'sky';
-  localStorage.setItem(THEME_VER_KEY, '2');
-}
-if (!ui.shut) ui.shut = {};
-if (!ui.hints) ui.hints = {};
-// 旧版只存过 serif / sans 两个值，迁移到字体族
-if (ui.font === 'serif') ui.font = 'song';
-if (ui.font === 'sans') ui.font = 'hei';
-
-/* ---------- 崩溃可见化 ---------- */
-
-function showCrash(msg) {
-  let el = document.querySelector('.crash');
-  if (!el) {
-    el = document.createElement('div');
-    el.className = 'crash';
-    document.body.appendChild(el);
-  }
-  el.textContent += msg + '\n';
-}
-
-window.addEventListener('error', (e) => showCrash('运行出错：' + (e.message || e.error)));
-window.addEventListener('unhandledrejection', (e) => showCrash('异步出错：' + (e.reason && e.reason.message ? e.reason.message : e.reason)));
-
-/* ---------- IndexedDB ---------- */
-
-function openDB() {
-  return new Promise((res, rej) => {
-    const r = indexedDB.open(DB_NAME, DB_VER);
-    r.onupgradeneeded = (e) => {
-      const d = e.target.result;
-      if (!d.objectStoreNames.contains('works')) d.createObjectStore('works', { keyPath: 'id' });
-      if (!d.objectStoreNames.contains('blocks')) {
-        const s = d.createObjectStore('blocks', { keyPath: 'id' });
-        s.createIndex('workId', 'workId');
-      }
-      if (!d.objectStoreNames.contains('snapshots')) {
-        const s = d.createObjectStore('snapshots', { keyPath: 'id' });
-        s.createIndex('workId', 'workId');
-      }
-      if (!d.objectStoreNames.contains('meta')) d.createObjectStore('meta', { keyPath: 'key' });
-      if (!d.objectStoreNames.contains('groups')) d.createObjectStore('groups', { keyPath: 'id' });
-    };
-    r.onsuccess = () => res(r.result);
-    r.onerror = () => rej(r.error);
-  });
-}
-
-const req = (r) => new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
-
-const dbAll = (store) => req(state.db.transaction(store).objectStore(store).getAll());
-const dbPut = (store, val) => req(state.db.transaction(store, 'readwrite').objectStore(store).put(val));
-const dbDel = (store, key) => req(state.db.transaction(store, 'readwrite').objectStore(store).delete(key));
-const dbGet = (store, key) => req(state.db.transaction(store).objectStore(store).get(key));
-
-/* ---------- model ---------- */
-
-const LEVEL = { h1: 1, h2: 2, h3: 3 };
-const isHead = (t) => t === 'h1' || t === 'h2' || t === 'h3';
-const TYPE_LABEL = { p: '正文', h1: '一级标题', h2: '二级标题', h3: '三级标题', quote: '引用', note: '注', hr: '分隔线' };
-
-/* =========================================================
-   行内标记：Markdown 是真源，DOM 只是渲染
-   ---------------------------------------------------------
-   为什么这样做：数据必须能原样导出成 md，所以段落里存的永远是 `**这样**`；
-   但 DOM 里渲染成 <strong>，看得见粗细，看不见星号。
-   光标不丢的做法：改动前后都用「可见字符偏移」定位——星号不计宽，所以偏移不变。
-   ========================================================= */
-
-const TAG_OF = { strong: 'strong', em: 'em', code: 'code', del: 'del' };
-const WRAP_OF = { STRONG: '**', B: '**', EM: '*', I: '*', CODE: '`', DEL: '~~', S: '~~' };
-
-/* 把 md 切成「文字 / 加粗 / 斜体 / 代码 / 删除线」的记号；未闭合的一律当普通文字 */
-function tokenizeInline(src) {
-  const s = String(src || '');
-  const out = [];
-  let buf = '';
-  const flush = () => {
-    if (buf) { out.push({ kind: 'text', raw: buf, inner: buf, open: 0 }); buf = ''; }
-  };
-  const hit = (from, ch) => {
-    const j = s.indexOf(ch, from);
-    if (j < 0) return -1;
-    return s.slice(from, j).includes('\n') ? -1 : j;
-  };
-  let i = 0;
-  while (i < s.length) {
-    const c = s[i];
-    if (c === '`') {
-      const j = hit(i + 1, '`');
-      if (j > i + 1) { flush(); out.push({ kind: 'code', raw: s.slice(i, j + 1), inner: s.slice(i + 1, j), open: 1 }); i = j + 1; continue; }
-    }
-    if (c === '*' && s[i + 1] === '*') {
-      const j = hit(i + 2, '**');
-      if (j > i + 2) { flush(); out.push({ kind: 'strong', raw: s.slice(i, j + 2), inner: s.slice(i + 2, j), open: 2 }); i = j + 2; continue; }
-    }
-    if (c === '~' && s[i + 1] === '~') {
-      const j = hit(i + 2, '~~');
-      if (j > i + 2) { flush(); out.push({ kind: 'del', raw: s.slice(i, j + 2), inner: s.slice(i + 2, j), open: 2 }); i = j + 2; continue; }
-    }
-    if (c === '*' && s[i + 1] !== '*') {
-      const j = hit(i + 1, '*');
-      if (j > i + 1 && s[j + 1] !== '*') { flush(); out.push({ kind: 'em', raw: s.slice(i, j + 1), inner: s.slice(i + 1, j), open: 1 }); i = j + 1; continue; }
-    }
-    buf += c;
-    i += 1;
-  }
-  flush();
-  return out;
-}
-
-function inlineHtml(md) {
-  return tokenizeInline(md)
-    .map((t) => (t.kind === 'text' ? esc(t.inner) : `<${TAG_OF[t.kind]}>${esc(t.inner)}</${TAG_OF[t.kind]}>`))
-    .join('');
-}
-
-/* DOM → md；limit 为「可见字符偏移」时，顺带算出该位置的 md 偏移 */
-function serializePara(el, limit) {
-  let md = '';
-  let count = 0;
-  let at = null;
-  (function walk(node) {
-    const kids = node.childNodes;
-    for (let i = 0; i < kids.length; i++) {
-      if (limit != null && at === null && count >= limit) at = md.length;
-      const c = kids[i];
-      if (c.nodeType === 3) {
-        const v = c.nodeValue || '';
-        if (limit != null && at === null && count + v.length >= limit) {
-          const k = limit - count;
-          md += v.slice(0, k);
-          at = md.length;
-          md += v.slice(k);
-          count += v.length;
-          continue;
-        }
-        md += v;
-        count += v.length;
-      } else if (c.nodeName === 'BR') {
-        md += '\n';
-        count += 1;
-        if (limit != null && at === null && count >= limit) at = md.length;
-      } else if (c.nodeType === 1) {
-        const w = WRAP_OF[c.nodeName] || '';
-        md += w;
-        walk(c);
-        md += w;
-      }
-    }
-  })(el);
-  if (limit != null && at === null) at = md.length;
-  return { md: md.replace(/\u00a0/g, ' ').replace(/\u200b/g, ''), at };
-}
-
-function nodeWidth(n) {
-  if (!n) return 0;
-  if (n.nodeType === 3) return (n.nodeValue || '').length;
-  if (n.nodeName === 'BR') return 1;
-  let w = 0;
-  (function walk(x) {
-    for (const c of x.childNodes) {
-      if (c.nodeType === 3) w += (c.nodeValue || '').length;
-      else if (c.nodeName === 'BR') w += 1;
-      else if (c.nodeType === 1) walk(c);
-    }
-  })(n);
-  return w;
-}
-
-/* 光标当前在段落里的「可见字符偏移」，与 serializePara 的口径一致 */
-function textOffsetAt(el, range) {
-  const sc = range.startContainer;
-  const so = range.startOffset;
-  let count = 0;
-  let res = null;
-  (function walk(node) {
-    if (res !== null) return;
-    if (node === sc) {
-      if (node.nodeType === 3) { res = count + so; return; }
-      const kids = node.childNodes;
-      for (let i = 0; i < so && i < kids.length; i++) count += nodeWidth(kids[i]);
-      res = count;
-      return;
-    }
-    if (node.nodeType === 3) { count += (node.nodeValue || '').length; return; }
-    if (node.nodeName === 'BR') { count += 1; return; }
-    if (node.nodeType === 1) {
-      for (const c of node.childNodes) { walk(c); if (res !== null) return; }
-    }
-  })(el);
-  return res === null ? count : res;
-}
-
-/* md 偏移 → 可见字符偏移（星号、反引号不占宽） */
-function mdToTextOffset(md, mdOff) {
-  let mp = 0;
-  let dp = 0;
-  for (const t of tokenizeInline(md)) {
-    if (mdOff <= mp + t.raw.length) {
-      const inRaw = mdOff - mp;
-      if (t.kind === 'text') return dp + inRaw;
-      if (inRaw <= t.open) return dp;
-      return dp + Math.min(t.inner.length, inRaw - t.open);
-    }
-    mp += t.raw.length;
-    dp += t.inner.length;
-  }
-  return dp;
-}
-
-function setParaHtml(p, md) {
-  p.innerHTML = inlineHtml(md);
-}
-
-/* 只对光标所在段做一次「重绘成粗体/斜体」，并且只在 HTML 真变了的时候动 DOM */
-function decorate(p) {
-  if (!p || state.composing || state.view !== 'edit') return;
-  if (p.dataset.type === 'hr') return;
-  const b = blockAt(p.dataset.id);
-  if (!b) return;
-  const html = inlineHtml(b.md);
-  if (p.innerHTML === html) return;
-  const sel = window.getSelection();
-  if (!sel || !sel.rangeCount) return;
-  const r = sel.getRangeAt(0);
-  if (!r.collapsed || !p.contains(r.startContainer)) return;
-  const mdOff = serializePara(p, textOffsetAt(p, r)).at;
-  p.innerHTML = html;
-  placeCaret(p, mdToTextOffset(b.md, mdOff));
-}
-
-function decorateAll() {
-  [...editorEl().children].forEach((el) => {
-    if (!el.classList.contains('para') || el.dataset.type === 'hr') return;
-    const b = blockAt(el.dataset.id);
-    if (!b) return;
-    const html = inlineHtml(b.md);
-    if (el.innerHTML !== html) el.innerHTML = html;
-  });
-}
-
-function mkBlock(md = '', type = 'p') {
-  return { id: uid(), workId: state.workId, type, md, order: 0, tags: [], status: 'draft', createdAt: now(), updatedAt: now() };
-}
-
-function currentWork() {
-  return state.works.find((w) => w.id === state.workId) || null;
-}
-
-function blockAt(id) {
-  return state.blocks.find((b) => b.id === id) || null;
-}
-
-function countWords(s) {
-  if (!s) return 0;
-  const cjk = (s.match(/[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]/g) || []).length;
-  const latin = (s.match(/[A-Za-z0-9]+(?:['\u2019-][A-Za-z0-9]+)*/g) || []).length;
-  return cjk + latin;
-}
-
-function totalWords() {
-  return state.blocks.reduce((n, b) => n + countWords(b.md), 0);
 }
 
 /* ---------- seed ---------- */
@@ -721,6 +445,7 @@ async function openWork(id) {
   renderMeta();
   renderGoal();
   renderManuscript();
+  histReset();
   setView('edit');
   $('.stage').scrollTop = 0;
   closeDrawers();      // 手机上选完一篇就把抽屉收回去，正文直接露出
@@ -742,6 +467,7 @@ function touch(b) {
 
 function scheduleSave() {
   setSaveState('busy');
+  scheduleHist();
   clearTimeout(state.saveTimer);
   state.saveTimer = setTimeout(flush, 320);
 }
@@ -856,12 +582,29 @@ function makePara(b) {
     img.alt = alt;
     img.loading = 'lazy';
     d.appendChild(img);
-    if (alt) {
-      const cap = document.createElement('div');
-      cap.className = 'img-cap';
-      cap.textContent = alt;
-      d.appendChild(cap);
-    }
+    const cap = document.createElement('div');
+    cap.className = 'img-cap';
+    cap.textContent = alt;
+    d.appendChild(cap);
+
+    // 图片工具条：改名 / 上移 / 下移 / 删除
+    const tools = document.createElement('div');
+    tools.className = 'img-tools';
+    tools.contentEditable = 'false';
+    const btn = (act, label, tip, cls = '') => {
+      const t = document.createElement('button');
+      t.type = 'button';
+      t.className = 'img-tb' + (cls ? ' ' + cls : '');
+      t.dataset.act = act;
+      t.title = tip;
+      t.textContent = label;
+      return t;
+    };
+    tools.appendChild(btn('rename', '✎', '改名 / 写图注'));
+    tools.appendChild(btn('up', '↑', '上移'));
+    tools.appendChild(btn('down', '↓', '下移'));
+    tools.appendChild(btn('del', '✕', '删除图片', 'danger'));
+    d.appendChild(tools);
     return d;
   }
   const p = document.createElement('p');
@@ -1733,7 +1476,8 @@ function renderMeta() {
   const paras = state.blocks.filter((b) => b.type !== 'hr').length;
   const d = new Date(w ? w.updatedAt : now());
   $('#docTitle').value = w ? w.title : '';
-  $('#docMeta').textContent = `${n} 字 · 约 ${min} 分钟 · ${paras} 段 · 最后修改 ${d.toLocaleString('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })}`;
+  const fontLabel = FONT_NAMES[ui.font] || ui.font;
+  $('#docMeta').textContent = `${fontLabel} · ${ui.size}px · ${n} 字 · 约 ${min} 分钟 · ${paras} 段 · 最后修改 ${d.toLocaleString('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })}`;
   /* 示例文章：在标题下面明说一句，别让人以为这是自己写的、也不要因为「已经有稿子了」而不敢新建 */
   const sm = $('#docSample');
   if (sm) sm.hidden = !(w && w.sample);
@@ -2721,29 +2465,49 @@ function setView(v) {
   if (book) renderManuscript();
 }
 
+function updateFontInfo() {
+  const nameEl = $('#fontName');
+  const prevEl = $('#fontPreview');
+  const fontLabel = FONT_NAMES[ui.font] || ui.font;
+  if (nameEl) nameEl.textContent = `${fontLabel} · ${ui.size}px`;
+  if (prevEl) {
+    prevEl.style.fontFamily = FONT_STACKS[ui.font] || FONT_STACKS.yahei;
+    prevEl.style.fontSize = Math.min(ui.size + 2, 28) + 'px';
+  }
+}
+
 function syncTypeUI() {
   const set = (id, v) => { const el = $('#' + id); if (el) el.value = v; };
   set('optFont', ui.font);
-  set('optSize', ui.size);
-  set('optLh', ui.lh);
-  set('optLs', ui.ls);
-  set('optIndent', ui.indent);
-  set('optGap', ui.gap);
-  set('optWidth', ui.width);
   if ($('#optTypewriter')) $('#optTypewriter').checked = !!ui.typewriter;
+  updateFontInfo();
 
-  const txt = (id, v) => { const el = $('#' + id); if (el) el.textContent = v; };
-  txt('valSize', ui.size);
-  txt('valLh', Number(ui.lh).toFixed(2));
-  txt('valLs', String(ui.ls).replace(/^0/, ''));
-  txt('valIndent', ui.indent + 'em');
-  txt('valGap', Number(ui.gap).toFixed(1).replace(/\.0$/, ''));
-  txt('valWidth', ui.width);
+  // 数值框可输入：没在编辑时才回写，免得打字被冲掉
+  const FMT = {
+    size: (v) => String(v),
+    lh: (v) => Number(v).toFixed(2),
+    ls: (v) => Number(v).toFixed(3),
+    indent: (v) => String(v),
+    gap: (v) => String(v),
+    width: (v) => String(v),
+  };
+  const num = (id, v) => {
+    const el = $('#' + id);
+    if (!el) return;
+    if (el.tagName === 'INPUT') { if (document.activeElement !== el) el.value = v; }
+    else el.textContent = v;
+  };
+  num('valSize', FMT.size(ui.size));
+  num('valLh', FMT.lh(ui.lh));
+  num('valLs', FMT.ls(ui.ls));
+  num('valIndent', FMT.indent(ui.indent));
+  num('valGap', FMT.gap(ui.gap));
+  num('valWidth', FMT.width(ui.width));
 }
 
 function applyUI() {
   const root = document.documentElement;
-  if (!FONT_STACKS[ui.font]) ui.font = 'song';
+  if (!FONT_STACKS[ui.font]) ui.font = 'yahei';
   root.dataset.theme = ui.theme;
   root.style.setProperty('--font-body', FONT_STACKS[ui.font]);
   root.style.setProperty('--size', ui.size + 'px');
@@ -2753,6 +2517,7 @@ function applyUI() {
   root.style.setProperty('--gap', ui.gap + 'em');
   root.style.setProperty('--measure', ui.width + 'px');
   syncTypeUI();
+  renderMeta();
   localStorage.setItem(UI_KEY, JSON.stringify(ui));
 }
 
@@ -2807,6 +2572,9 @@ const COMMANDS = [
   { name: '全屏模式', hint: 'F11', run: toggleFull },
   { name: '加粗', hint: 'Ctrl+B', run: () => applyInline('bold') },
   { name: '斜体', hint: 'Ctrl+I', run: () => applyInline('italic') },
+  { name: '撤销', hint: 'Ctrl+Z', run: doUndo },
+  { name: '重做', hint: 'Ctrl+Y', run: doRedo },
+  { name: '插入图片', hint: '', run: pickImage },
   { name: '切换深浅', run: () => { ui.theme = (ui.theme === 'sky' || ui.theme === 'night') ? 'paper' : 'sky'; applyUI(); } },
   { name: '写作视图 / 成品视图', run: () => setView(state.view === 'edit' ? 'book' : 'edit') },
   { name: '重命名当前作品', run: () => $('#docTitle').focus() },
@@ -3051,6 +2819,151 @@ function pickImage() {
   inp.click();
 }
 
+/* ---------- 图片工具：改名 / 上移 / 下移 / 删除 ---------- */
+
+function imgTool(act, id) {
+  if (act === 'up') { movePara(id, -1); return; }
+  if (act === 'down') { movePara(id, 1); return; }
+  if (act === 'del') {
+    (async () => {
+      const yes = await askConfirm({ title: '删除这张图片？', text: '删掉后可以用 Ctrl+Z 撤回。', ok: '删除', danger: true });
+      if (!yes) return;
+      syncFromDom();
+      const b = blockAt(id);
+      if (!b) return;
+      const i = state.blocks.indexOf(b);
+      state.blocks.splice(i, 1);
+      state.dirty.delete(id);
+      dbDel('blocks', id);
+      const el = document.querySelector(`#editor .para[data-id="${id}"]`);
+      if (el) el.remove();
+      ensurePara();
+      state.structDirty = true;
+      scheduleSave();
+      markLast();
+      uiRefresh();
+      histCommit();
+      toast('图片已删除');
+    })();
+    return;
+  }
+  if (act === 'rename') renameImg(id);
+}
+
+function renameImg(id) {
+  const b = blockAt(id);
+  const el = document.querySelector(`#editor .para[data-id="${id}"]`);
+  if (!b || !el) return;
+  const cap = el.querySelector('.img-cap');
+  if (!cap) return;
+  if (el.querySelector('input.img-rename')) return;
+  const m = b.md.match(/^!\[([^\]]*)\]\(([^)]+)\)\s*$/);
+  const src = m ? m[2] : b.md.trim();
+
+  const inp = document.createElement('input');
+  inp.type = 'text';
+  inp.className = 'img-rename';
+  inp.value = m ? m[1] : '';
+  inp.placeholder = '图注';
+  inp.style.cssText = 'margin-top:6px;width:min(320px,80%);text-align:center;font-size:12.5px;'
+    + 'border:1px solid var(--accent);border-radius:6px;padding:3px 8px;'
+    + 'background:var(--paper);color:var(--ink);outline:none;';
+  cap.replaceWith(inp);
+  inp.focus();
+  inp.select();
+  const commit = () => {
+    const alt = inp.value.trim();
+    b.md = `![${alt}](${src})`;
+    b.updatedAt = now();
+    state.dirty.add(b.id);
+    scheduleSave();
+    const el2 = document.querySelector(`#editor .para[data-id="${id}"]`);
+    if (el2) el2.replaceWith(makePara(b));
+    histCommit();
+  };
+  inp.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); commit(); }
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      const el2 = document.querySelector(`#editor .para[data-id="${id}"]`);
+      if (el2) el2.replaceWith(makePara(b));
+    }
+  });
+  inp.addEventListener('blur', commit, { once: true });
+}
+
+/* ---------- 文字颜色：色板 + 着色 ---------- */
+
+const TEXT_COLORS = [
+  { name: '默认', hex: '' },
+  { name: '砖红', hex: '#B03A2E' },
+  { name: '赭石', hex: '#A64B2A' },
+  { name: '秋黄', hex: '#B8860B' },
+  { name: '青竹', hex: '#2F7A5E' },
+  { name: '靛蓝', hex: '#2C6FBB' },
+  { name: '紫棠', hex: '#7B4B9E' },
+  { name: '墨灰', hex: '#6B6B6B' },
+];
+
+function applyColor(hex) {
+  const sel = window.getSelection();
+  if (!sel || !sel.rangeCount || sel.isCollapsed) { toast('先选中要着色的文字'); return; }
+  if (!hex) {
+    // 默认色：去掉选区内的颜色 span
+    const r = sel.getRangeAt(0);
+    const root = r.commonAncestorContainer;
+    const spans = [...editorEl().querySelectorAll('span[style*="color"]')].filter(
+      (s) => s.contains(root) || root.contains(s) || s === root
+    );
+    spans.forEach((s) => {
+      const parent = s.parentNode;
+      while (s.firstChild) parent.insertBefore(s.firstChild, s);
+      parent.removeChild(s);
+    });
+    syncFromDom();
+    scheduleSave();
+    return;
+  }
+  document.execCommand('styleWithCSS', false, true);
+  document.execCommand('foreColor', false, hex);
+  syncFromDom();
+  scheduleSave();
+}
+
+function openColorPop(anchor) {
+  const pop = $('#colorPop');
+  if (!pop) return;
+  pop.innerHTML = '';
+  TEXT_COLORS.forEach((c) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'sw';
+    b.title = c.name;
+    if (c.hex) {
+      b.style.setProperty('--sw', c.hex);
+      b.style.background = c.hex;
+    } else {
+      b.textContent = 'A';
+    }
+    b.addEventListener('mousedown', (e) => e.preventDefault());
+    b.addEventListener('click', () => {
+      applyColor(c.hex);
+      pop.hidden = true;
+    });
+    pop.appendChild(b);
+  });
+  pop.hidden = false;
+  const r = anchor.getBoundingClientRect();
+  const pw = pop.offsetWidth;
+  pop.style.top = (r.bottom + 8) + 'px';
+  pop.style.left = Math.max(8, Math.min(window.innerWidth - pw - 8, r.left + r.width / 2 - pw / 2)) + 'px';
+}
+
+function closeColorPop() {
+  const pop = $('#colorPop');
+  if (pop) pop.hidden = true;
+}
+
 function setupFmtBar() {
   const bar = $('#fmtBar');
   if (!bar) return;
@@ -3064,7 +2977,104 @@ function setupFmtBar() {
       if (p) setType(p.dataset.id, btn.dataset.block);
     }
     else if (btn.dataset.action === 'image') { pickImage(); }
+    else if (btn.dataset.action === 'color') { openColorPop(btn); }
   });
+}
+
+/* ---------- 撤销 / 重做（Word 习惯：Ctrl+Z 撤销、Ctrl+Y 重做） ----------
+   编辑器是自绘的块模型，浏览器原生撤销栈在换段、改块类型之后会错乱，
+   所以自己养一摞快照：每停手片刻落一格，撤销就回到上一格。 */
+const hist = { undo: [], redo: [], snap: null, timer: null };
+
+function snapNow() {
+  const w = currentWork();
+  return JSON.stringify({
+    title: (w && w.title) || '',
+    blocks: state.blocks.map((b) => ({ id: b.id, type: b.type, md: b.md })),
+  });
+}
+
+function histReset() {
+  clearTimeout(hist.timer);
+  hist.timer = null;
+  hist.undo.length = 0;
+  hist.redo.length = 0;
+  hist.snap = snapNow();
+  histBtns();
+}
+
+function histCommit() {
+  clearTimeout(hist.timer);
+  hist.timer = null;
+  if (hist.snap === null) { hist.snap = snapNow(); return; }
+  const cur = snapNow();
+  if (cur === hist.snap) return;
+  hist.undo.push(hist.snap);
+  if (hist.undo.length > 60) hist.undo.shift();
+  hist.redo.length = 0;
+  hist.snap = cur;
+  histBtns();
+}
+
+function scheduleHist() {
+  clearTimeout(hist.timer);
+  hist.timer = setTimeout(histCommit, 600);
+}
+
+function histBtns() {
+  const u = $('#btnUndo'); if (u) u.disabled = !hist.undo.length;
+  const r = $('#btnRedo'); if (r) r.disabled = !hist.redo.length;
+}
+
+function histApply(json) {
+  const d = JSON.parse(json);
+  const w = currentWork();
+  // 恢复快照：多出来的块要从库里删掉，免得下次打开又冒出来
+  const keep = new Set(d.blocks.map((x) => x.id));
+  state.blocks.forEach((b) => { if (!keep.has(b.id)) dbDel('blocks', b.id); });
+  const byId = new Map(state.blocks.map((b) => [b.id, b]));
+  state.blocks = d.blocks.map((x, i) => {
+    const b = byId.get(x.id) || mkBlock(x.md, x.type);
+    b.type = x.type;
+    b.md = x.md;
+    b.order = i;
+    return b;
+  });
+  if (w && typeof d.title === 'string' && w.title !== d.title) {
+    w.title = d.title;
+    const t = $('#docTitle'); if (t) t.value = d.title;
+    renderWorks();
+    markSample();
+  }
+  renderEditor();
+  state.blocks.forEach((b) => state.dirty.add(b.id));
+  state.structDirty = true;
+  scheduleSave();
+  uiRefresh();
+  const act = state.activeId && document.querySelector(`#editor .para[data-id="${state.activeId}"]`);
+  if (act) placeCaret(act, 0);
+}
+
+function doUndo() {
+  if (state.composing) return;
+  histCommit();
+  if (!hist.undo.length) { toast('已经到最早的一步了'); return; }
+  hist.redo.push(hist.snap);
+  hist.snap = hist.undo.pop();
+  histApply(hist.snap);
+  histBtns();
+  toast('已撤销');
+}
+
+function doRedo() {
+  if (state.composing) return;
+  histCommit();
+  if (!hist.redo.length) { toast('没有可重做的了'); return; }
+  hist.undo.push(hist.snap);
+  hist.snap = hist.redo.pop();
+  histApply(hist.snap);
+  histBtns();
+  toast('已重做');
 }
 
 /* ---------- 全屏模式 ---------- */
@@ -3076,12 +3086,8 @@ function toggleFull() {
 }
 
 function onFullScreenChange() {
-  const on = !!document.fullscreenElement;
-  document.body.classList.toggle('fullscreen', on);
-  if (on && !document.body.classList.contains('focus')) {
-    document.body.classList.add('focus', 'focusmode');
-    const bf = $('#btnFocus'); if (bf) bf.classList.add('on');
-  }
+  // 全屏只是把浏览器栏让开，不再顺手替用户开专注模式
+  document.body.classList.toggle('fullscreen', !!document.fullscreenElement);
 }
 
 /* ---------- bind ---------- */
@@ -3148,6 +3154,18 @@ function bind() {
 
   ed.addEventListener('input', onInput);
   ed.addEventListener('keydown', onEditorKeyDown);
+  /* 图片工具条（块是 contenteditable=false，点击照常进来） */
+  ed.addEventListener('click', (e) => {
+    const tb = e.target.closest('.img-tb');
+    if (!tb) return;
+    e.preventDefault();
+    const host = tb.closest('.img-block');
+    imgTool(tb.dataset.act, host && host.dataset.id);
+  });
+  /* 点别处收起色板 */
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('#colorPop') && !e.target.closest('[data-action="color"]')) closeColorPop();
+  });
   ed.addEventListener('paste', onPaste);
   ed.addEventListener('dragover', (e) => { e.preventDefault(); });
   ed.addEventListener('drop', (e) => {
@@ -3288,6 +3306,8 @@ function bind() {
         '  **文字**       边写边变成粗体（*斜体*、`代码` 同理）',
         '  选中文字       弹出格式工具条（加粗 / 斜体 / 标题 / 引用）',
         '  Ctrl+B / I     加粗 / 斜体',
+        '  Ctrl+Z         撤销（Ctrl+Y / Ctrl+Shift+Z 重做，Alt+Z 同撤销）',
+        '  功能区         正文上方那排按钮：撤销 / 重做 / 插图 / 加粗 / 标题…',
         '  悬停段首 ⠿      改类型 / 上移 / 下移 / 删除',
         '  Ctrl+Alt+0~3   正文 / 一 / 二 / 三级标题',
         '',
@@ -3317,7 +3337,7 @@ function bind() {
         '  Ctrl+S         立刻保存到本地',
         '  Ctrl+K         命令面板',
         '  Ctrl+. / Esc   专注模式',
-        '  F11            全屏模式（隐藏浏览器栏，沉浸写作）',
+        '  F11            全屏模式（隐藏浏览器栏；不再自动开专注）',
         '  Ctrl+Shift+S   立即快照',
         '  Ctrl+N         新建作品',
         '  Ctrl+P         打印 / 存为 PDF',
@@ -3325,17 +3345,78 @@ function bind() {
     );
   });
 
-  const typoRange = (id, key, cast) => {
-    const el = $('#' + id);
-    if (el) el.addEventListener('input', () => { ui[key] = cast(el.value); applyUI(); });
-  };
+  /* 功能区：撤销 / 重做 / 插图 / 格式与段落按钮 */
+  const ribbon = $('#ribbon');
+  if (ribbon) {
+    ribbon.addEventListener('mousedown', (e) => {
+      if (e.target.closest('.rib-btn')) e.preventDefault(); // 别抢正文选区
+    });
+    ribbon.addEventListener('click', (e) => {
+      const btn = e.target.closest('.rib-btn');
+      if (!btn) return;
+      if (btn.id === 'btnUndo') { doUndo(); return; }
+      if (btn.id === 'btnRedo') { doRedo(); return; }
+      if (btn.id === 'btnImage') { pickImage(); return; }
+      if (btn.dataset.action === 'color') { openColorPop(btn); return; }
+      if (btn.dataset.cmd) { applyInline(btn.dataset.cmd); return; }
+      if (btn.dataset.block) {
+        const p = currentPara();
+        if (p) setType(p.dataset.id, btn.dataset.block);
+      }
+    });
+  }
+
+  /* 排版步进器：点一下走一格，按住连发；到头就停 */
+  document.querySelectorAll('#typeBody .stepper').forEach((sp) => {
+    const key = sp.dataset.key;
+    const min = Number(sp.dataset.min);
+    const max = Number(sp.dataset.max);
+    const step = Number(sp.dataset.step);
+    const dec = (String(step).split('.')[1] || '').length;
+    const bump = (dir) => {
+      const cur = Number(ui[key]);
+      const next = Math.min(max, Math.max(min, Number((cur + dir * step).toFixed(dec))));
+      if (next === cur) return;
+      ui[key] = next;
+      applyUI();
+    };
+    sp.querySelectorAll('.step-btn').forEach((btn) => {
+      const dir = Number(btn.dataset.dir);
+      let hold = null;
+      let repeat = null;
+      const stop = () => { clearTimeout(hold); clearInterval(repeat); hold = repeat = null; };
+      btn.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        bump(dir);
+        hold = setTimeout(() => { repeat = setInterval(() => bump(dir), 70); }, 450);
+      });
+      btn.addEventListener('pointerup', stop);
+      btn.addEventListener('pointerleave', stop);
+      btn.addEventListener('pointercancel', stop);
+      // 键盘可达：回车/空格触发的 click（detail 为 0）
+      btn.addEventListener('click', (e) => { if (e.detail === 0) bump(dir); });
+    });
+
+    // 数值框直接输入：回车/失焦生效，越界自动收拢
+    const inp = sp.querySelector('input.val');
+    if (inp) {
+      const commit = () => {
+        const v = parseFloat(inp.value);
+        if (Number.isNaN(v)) { inp.value = ui[key]; return; }
+        const next = Math.min(max, Math.max(min, Number(v.toFixed(dec))));
+        if (next !== ui[key]) { ui[key] = next; applyUI(); }
+        // 立刻把规范值写回（含越界收拢），不等失焦
+        inp.value = next;
+      };
+      inp.addEventListener('change', commit);
+      inp.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') { e.preventDefault(); commit(); inp.blur(); }
+        if (e.key === 'Escape') { inp.value = ui[key]; inp.blur(); }
+      });
+    }
+  });
+
   if ($('#optFont')) $('#optFont').addEventListener('change', (e) => { ui.font = e.target.value; applyUI(); });
-  typoRange('optSize', 'size', Number);
-  typoRange('optLh', 'lh', Number);
-  typoRange('optLs', 'ls', Number);
-  typoRange('optIndent', 'indent', Number);
-  typoRange('optGap', 'gap', Number);
-  typoRange('optWidth', 'width', Number);
   if ($('#optTypewriter')) {
     $('#optTypewriter').addEventListener('change', (e) => { ui.typewriter = e.target.checked; applyUI(); });
   }
@@ -3361,6 +3442,12 @@ function bind() {
   document.addEventListener('keydown', (e) => {
     const mod = e.metaKey || e.ctrlKey;
     if (mod && e.key.toLowerCase() === 'k') { e.preventDefault(); $('#palette').hidden ? openPalette() : closePalette(); }
+    /* Word 习惯：Ctrl+Z 撤销、Ctrl+Y / Ctrl+Shift+Z 重做；Alt+Z 也算撤销 */
+    const inEditor = ed.contains(document.activeElement) || document.activeElement === ed;
+    if (inEditor && mod && !e.shiftKey && e.altKey && e.key.toLowerCase() === 'z') { e.preventDefault(); doUndo(); }
+    else if (inEditor && mod && !e.shiftKey && e.key.toLowerCase() === 'z') { e.preventDefault(); doUndo(); }
+    else if (inEditor && mod && (e.key.toLowerCase() === 'y' || (e.shiftKey && e.key.toLowerCase() === 'z'))) { e.preventDefault(); doRedo(); }
+    else if (e.altKey && !mod && e.key.toLowerCase() === 'z') { e.preventDefault(); doUndo(); }
     if (mod && e.key.toLowerCase() === 's' && e.shiftKey) { e.preventDefault(); makeSnapshot('manual'); }
     if (mod && e.key.toLowerCase() === 's' && !e.shiftKey) { e.preventDefault(); flush().then(() => toast('已保存到本地')); }
     if (mod && e.key.toLowerCase() === 'n' && !e.shiftKey) { e.preventDefault(); newWork(); }

@@ -10,29 +10,6 @@
 
 Lyra 是一张安静的书桌。打开就能写，停手半秒自动保存，稿子存在你自己的浏览器里。写完的作品挂在一面「作品墙」上，可以导出、打印，也可以推到 GitHub 生成只读页分享给别人。
 
-平台自带一个文章仓——59 篇旧作（2020–2026），涵盖诗、散文、随笔、生日作品、年终纪念等十个分类。只读页可以直接浏览，写作台可以拉取到本地继续编辑。
-
----
-
-## 文章仓内容
-
-| 分类 | 篇数 | 说明 |
-|---|---|---|
-| 随笔 | 14 | 日常观察、旅途所感、季节更替 |
-| 诗 | 12 | 短诗与长谣，《断章》《半截的诗》《星谣》《冰与哈尔滨》等 |
-| 散文 | 10 | 较长的叙事与抒情，《漆黑的轨道》《江边》《寻雪记》等 |
-| 影视/书籍阅读 | 6 | 观影与读后感，《你想活出怎样的人生》《错误的婴儿床》等 |
-| 生日作品 | 6 | 每年生日一篇，从 2020 到 2025 |
-| 年终纪念 | 4 | 「2022 与我」至「2025 与我」年度回望 |
-| 写给自己的信 | 2 | 高三时期的两封信 |
-| 纪念故人 | 2 | 《致外公》《道别外公》 |
-| 论文致谢 | 2 | 本科毕业论文致谢 |
-| 日记 | 1 | 一小段日记 |
-
-时间跨度 **2020 年 3 月 ~ 2026 年 6 月**，共 59 篇、669 个内容块。
-
-**浏览全部文章**：https://lyra.starrykwai.com/read.html?repo=StarryKwai/lyra
-
 ---
 
 ## 快速开始
@@ -47,9 +24,6 @@ Lyra 是一张安静的书桌。打开就能写，停手半秒自动保存，稿
 
 ### 同步到 GitHub（可选）
 写作台 → 顶栏「仓库」→ 填 `StarryKwai/lyra`、路径 `lyra` → 保存。之后「推送」上传、「拉取」下载。
-
-### 浏览文章仓
-https://lyra.starrykwai.com/read.html?repo=StarryKwai/lyra
 
 ---
 
@@ -69,7 +43,7 @@ https://lyra.starrykwai.com/read.html?repo=StarryKwai/lyra
 ├── index.html          首页（封面 + 作品墙）
 ├── write.html          写作台
 ├── works.html          作品页
-├── read.html           只读页（?repo=owner/repo 读取 GitHub 文章仓）
+├── read.html           只读页（?repo=owner/repo 读取 GitHub 数据仓）
 ├── guide.html          使用说明
 ├── app.js              核心逻辑（块编辑器、IndexedDB、同步）
 ├── styles.css          主样式
@@ -79,11 +53,11 @@ https://lyra.starrykwai.com/read.html?repo=StarryKwai/lyra
 ├── read.css / read.js  只读页
 ├── sync.js             GitHub 同步
 ├── server.mjs          本地开发服务器
-└── lyra/               文章仓（library.json + works/*.md）
+└── lyra/               数据目录（library.json + works/*.md）
 ```
 
 ---
 
 ## License
 
-内容版权归作者所有。平台代码随意使用。
+内容版权归作者所有。平台代码随意使用。正文字体使用 [MiSans](https://hyperos.mi.com/font/)（小米，免费商用）。

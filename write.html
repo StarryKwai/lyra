@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="zh-CN" data-theme="sky">
+<html lang="zh-CN" data-theme="paper">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#121B2A">
+<meta name="theme-color" content="#FBF9F4">
 <title>写作台 · Lyra</title>
 <link rel="icon" href="img/favicon.png">
 <script>/* 先把主题定下来再画，免得深色页闪一下浅底 */
@@ -12,6 +12,7 @@ try { var t = (JSON.parse(localStorage.getItem('lyra/ui') || '{}') || {}).theme;
 <link rel="stylesheet" href="nav.css">
 <link rel="stylesheet" href="styles.css">
 <script src="nav.js" defer></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/misans@5.0.0/lib/Normal/MiSansVF.min.css">
 </head>
 <body>
 
@@ -106,9 +107,40 @@ try { var t = (JSON.parse(localStorage.getItem('lyra/ui') || '{}') || {}).theme;
   </aside>
 
   <section class="stage">
+    <!-- 功能区：Word 式常用功能一把抓，不藏进右键 -->
+    <div class="ribbon" id="ribbon" role="toolbar" aria-label="功能区">
+      <div class="rib-group">
+        <button class="rib-btn" id="btnUndo" title="撤销 (Ctrl+Z)" disabled>
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>
+        </button>
+        <button class="rib-btn" id="btnRedo" title="重做 (Ctrl+Y)" disabled>
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m15 14 5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg>
+        </button>
+      </div>
+      <div class="rib-group">
+        <button class="rib-btn" id="btnImage" title="插入图片 (可直接 Ctrl+V 粘贴 / 拖入)">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
+        </button>
+      </div>
+      <div class="rib-group">
+        <button class="rib-btn" data-cmd="bold" title="加粗 (Ctrl+B)"><b>B</b></button>
+        <button class="rib-btn" data-cmd="italic" title="斜体 (Ctrl+I)"><i>I</i></button>
+        <button class="rib-btn" data-cmd="strikeThrough" title="删除线"><s>S</s></button>
+        <button class="rib-btn" data-cmd="code" title="行内代码"><code>&lt;/&gt;</code></button>
+        <button class="rib-btn" data-action="color" title="文字颜色"><span class="sw-a">A</span></button>
+      </div>
+      <div class="rib-group">
+        <button class="rib-btn" data-block="h1" title="一级标题 (Ctrl+Alt+1)">H1</button>
+        <button class="rib-btn" data-block="h2" title="二级标题 (Ctrl+Alt+2)">H2</button>
+        <button class="rib-btn" data-block="h3" title="三级标题 (Ctrl+Alt+3)">H3</button>
+        <button class="rib-btn" data-block="quote" title="引用">❝</button>
+        <button class="rib-btn" data-block="note" title="注释">※</button>
+        <button class="rib-btn" data-block="hr" title="分隔线">—</button>
+      </div>
+    </div>
+
     <div class="sheet" id="sheet">
       <div class="doc-head" id="docHead">
-        <div class="doc-label">标题</div>
         <input id="docTitle" class="doc-title" placeholder="写下标题" spellcheck="false">
         <div class="doc-meta" id="docMeta"></div>
         <!-- 播种的那篇示例：标题下面明说一句。改名之后这条就不再出现 -->
@@ -118,7 +150,6 @@ try { var t = (JSON.parse(localStorage.getItem('lyra/ui') || '{}') || {}).theme;
         </p>
       </div>
 
-      <div class="doc-label editor-label">正文</div>
       <div id="editor" class="editor" contenteditable="true" spellcheck="false" role="textbox" aria-multiline="true"></div>
 
       <!-- 选中文字时浮出的格式工具条（Word 式操作，不懂 Markdown 也能排版） -->
@@ -127,6 +158,7 @@ try { var t = (JSON.parse(localStorage.getItem('lyra/ui') || '{}') || {}).theme;
         <button class="fmt-btn" data-cmd="italic" title="斜体 (Ctrl+I)"><i>I</i></button>
         <button class="fmt-btn" data-cmd="strikeThrough" title="删除线"><s>S</s></button>
         <button class="fmt-btn" data-cmd="code" title="行内代码"><code>&lt;/&gt;</code></button>
+        <button class="fmt-btn" data-action="color" title="文字颜色"><span class="sw-a">A</span></button>
         <span class="fmt-sep"></span>
         <button class="fmt-btn" data-action="image" title="插入图片">🖼</button>
         <span class="fmt-sep"></span>
@@ -138,6 +170,9 @@ try { var t = (JSON.parse(localStorage.getItem('lyra/ui') || '{}') || {}).theme;
       </div>
 
       <article id="manuscript" class="manuscript" hidden></article>
+
+      <!-- 文字颜色板 -->
+      <div id="colorPop" class="color-pop" hidden></div>
 
       <div id="emptyState" class="empty-state" hidden>
         <p>这里还没有作品。</p>
@@ -157,6 +192,7 @@ try { var t = (JSON.parse(localStorage.getItem('lyra/ui') || '{}') || {}).theme;
       <div class="typeset" id="typeBody">
         <label>字体
           <select id="optFont">
+            <option value="yahei">MiSans</option>
             <option value="song">宋体 · 衬线</option>
             <option value="kai">楷体</option>
             <option value="hei">黑体 · 无衬线</option>
@@ -164,12 +200,54 @@ try { var t = (JSON.parse(localStorage.getItem('lyra/ui') || '{}') || {}).theme;
             <option value="system">系统默认</option>
           </select>
         </label>
-        <label>字号 <input type="range" id="optSize" min="15" max="26" step="1"><span class="val" id="valSize">18</span></label>
-        <label>行距 <input type="range" id="optLh" min="1.5" max="2.4" step="0.05"><span class="val" id="valLh">1.95</span></label>
-        <label>字距 <input type="range" id="optLs" min="0" max="0.08" step="0.005"><span class="val" id="valLs">.015</span></label>
-        <label>缩进 <input type="range" id="optIndent" min="0" max="3" step="0.5"><span class="val" id="valIndent">2</span></label>
-        <label>段距 <input type="range" id="optGap" min="0" max="1.2" step="0.1"><span class="val" id="valGap">0</span></label>
-        <label>页宽 <input type="range" id="optWidth" min="480" max="880" step="20"><span class="val" id="valWidth">680</span></label>
+        <div class="font-info" id="fontInfo">
+          <div class="font-name" id="fontName">MiSans · 20px</div>
+          <div class="font-preview" id="fontPreview">永和九年，岁在癸丑</div>
+        </div>
+        <div class="type-grid">
+          <label class="tcell">字号
+            <span class="stepper" data-key="size" data-min="15" data-max="26" data-step="1">
+              <button type="button" class="step-btn" data-dir="-1" aria-label="减小字号">−</button>
+              <input class="val" id="valSize" inputmode="decimal" aria-label="字号">
+              <button type="button" class="step-btn" data-dir="1" aria-label="增大字号">+</button>
+            </span>
+          </label>
+          <label class="tcell">行距
+            <span class="stepper" data-key="lh" data-min="1.5" data-max="2.4" data-step="0.05">
+              <button type="button" class="step-btn" data-dir="-1" aria-label="减小行距">−</button>
+              <input class="val" id="valLh" inputmode="decimal" aria-label="行距">
+              <button type="button" class="step-btn" data-dir="1" aria-label="增大行距">+</button>
+            </span>
+          </label>
+          <label class="tcell">字距
+            <span class="stepper" data-key="ls" data-min="0" data-max="0.08" data-step="0.005">
+              <button type="button" class="step-btn" data-dir="-1" aria-label="减小字距">−</button>
+              <input class="val" id="valLs" inputmode="decimal" aria-label="字距">
+              <button type="button" class="step-btn" data-dir="1" aria-label="增大字距">+</button>
+            </span>
+          </label>
+          <label class="tcell">缩进
+            <span class="stepper" data-key="indent" data-min="0" data-max="3" data-step="0.5">
+              <button type="button" class="step-btn" data-dir="-1" aria-label="减小缩进">−</button>
+              <input class="val" id="valIndent" inputmode="decimal" aria-label="缩进">
+              <button type="button" class="step-btn" data-dir="1" aria-label="增大缩进">+</button>
+            </span>
+          </label>
+          <label class="tcell">段距
+            <span class="stepper" data-key="gap" data-min="0" data-max="1.2" data-step="0.1">
+              <button type="button" class="step-btn" data-dir="-1" aria-label="减小段距">−</button>
+              <input class="val" id="valGap" inputmode="decimal" aria-label="段距">
+              <button type="button" class="step-btn" data-dir="1" aria-label="增大段距">+</button>
+            </span>
+          </label>
+          <label class="tcell">页宽
+            <span class="stepper" data-key="width" data-min="480" data-max="880" data-step="20">
+              <button type="button" class="step-btn" data-dir="-1" aria-label="减小页宽">−</button>
+              <input class="val" id="valWidth" inputmode="decimal" aria-label="页宽">
+              <button type="button" class="step-btn" data-dir="1" aria-label="增大页宽">+</button>
+            </span>
+          </label>
+        </div>
         <label class="row"><input type="checkbox" id="optTypewriter" checked> 打字机滚动</label>
         <button class="linkbtn tiny" id="optReset">恢复默认排版</button>
       </div>

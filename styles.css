@@ -1,6 +1,6 @@
 :root {
   --serif: "Source Han Serif SC", "Noto Serif SC", "Songti SC", "STSong", SimSun, Georgia, serif;
-  --sans: -apple-system, "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  --sans: "MiSans VF", "MiSans", "Microsoft YaHei", "微软雅黑", -apple-system, "PingFang SC", system-ui, sans-serif;
   --mono: ui-monospace, "SF Mono", Consolas, monospace;
   --r: 10px;
   /* 这几个由「排版」面板驱动，不要直接写死 */
@@ -100,7 +100,7 @@ input, textarea, select { font-family: inherit; color: inherit; }
 .tb-left > *, .tb-right > * { flex: 0 0 auto; }
 /* 左格真要放不下时，宁可把站内入口整块裁掉，也别让它钻到右侧工具底下 */
 .tb-left .sn-links { overflow: hidden; }
-.save-state { font-size: 11px; color: var(--muted); margin-right: 6px; letter-spacing: .04em; white-space: nowrap; }
+.save-state { font-size: 12px; color: var(--muted); margin: 0 6px 0 12px; letter-spacing: .04em; white-space: nowrap; }
 .save-state.busy { color: var(--accent); }
 .icon {
   border: 0; background: transparent; color: var(--muted);
@@ -237,26 +237,19 @@ body.focus .topbar .sn-sep { opacity: 0; pointer-events: none; }
 
 .sheet { max-width: var(--measure); margin: 0 auto; }
 
-.doc-head { margin-bottom: 34px; }
+.doc-head {
+  margin-bottom: 26px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--line);
+}
 .doc-title {
   width: 100%; border: 0; background: transparent; outline: none;
-  font-family: var(--serif); font-size: 30px; font-weight: 500;
+  font-family: var(--serif); font-size: 32px; font-weight: 500;
   letter-spacing: .02em; line-height: 1.4; padding: 0;
 }
 .doc-title::placeholder { color: var(--muted); opacity: .55; font-weight: 400; }
-/* 标题 / 正文 小标签 */
-.doc-label {
-  font-family: var(--sans);
-  font-size: 10px;
-  letter-spacing: .14em;
-  color: var(--muted);
-  opacity: .55;
-  margin-bottom: 6px;
-  user-select: none;
-}
-.editor-label { margin-top: 22px; }
 .doc-meta {
-  margin-top: 10px; font-size: 11.5px; color: var(--muted);
+  margin-top: 10px; font-size: 12.5px; color: var(--muted);
   display: flex; gap: 10px; letter-spacing: .04em;
 }
 
@@ -301,7 +294,7 @@ body.focus .topbar .sn-sep { opacity: 0; pointer-events: none; }
 
 /* 只有一段且为空时给提示，不常驻 */
 .editor .para:only-child:empty::before {
-  content: "这里是正文，从这里开始写……回车即新起一段。";
+  content: "从这落笔";
   color: var(--muted);
   opacity: .55;
   text-indent: 0;
@@ -385,6 +378,30 @@ body.focus .topbar .sn-sep { opacity: 0; pointer-events: none; }
   color: var(--muted);
   letter-spacing: .02em;
 }
+/* 图片工具条：悬停浮现，改名 / 上移 / 下移 / 删除 */
+.img-tools {
+  position: absolute; top: 10px; right: 10px;
+  display: flex; gap: 3px;
+  opacity: 0; transition: opacity .18s;
+}
+.img-block { position: relative; }
+.img-block:hover .img-tools,
+.img-block:focus-within .img-tools { opacity: 1; }
+.img-tb {
+  width: 27px; height: 27px;
+  border: 1px solid var(--line); border-radius: 7px;
+  background: var(--paper); color: var(--muted);
+  cursor: pointer; font-size: 12px; line-height: 1;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.img-tb:hover { color: var(--accent); border-color: var(--accent); background: var(--soft); }
+.img-tb.danger:hover { color: #c0392b; border-color: #c0392b; }
+.img-cap[contenteditable="true"] {
+  outline: none;
+  border-bottom: 1px dashed var(--accent);
+  min-width: 60px; display: inline-block;
+}
+.img-cap:empty::before { content: "写图注…"; opacity: .5; }
 
 .editor .para.flash { background: var(--soft); }
 
@@ -453,7 +470,7 @@ body.focusmode .editor .para.sep { opacity: .45; }
 .panel { display: flex; flex-direction: column; gap: 8px; min-width: 0; width: 100%; flex: 0 0 auto; }
 .panel-title {
   display: flex; align-items: center; gap: 6px;
-  font-size: 11px; letter-spacing: .16em; color: var(--muted); text-transform: uppercase; padding: 0 4px;
+  font-size: 12px; letter-spacing: .16em; color: var(--muted); text-transform: uppercase; padding: 0 4px;
 }
 
 /* 排版面板：置顶 + 可折叠（收起来把地方让给导航） */
@@ -553,15 +570,47 @@ body.focusmode .editor .para.sep { opacity: .45; }
 .goal-text { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
 
 .typeset { display: flex; flex-direction: column; gap: 9px; padding: 0 4px; }
-.typeset label { font-size: 11px; color: var(--muted); display: flex; align-items: center; gap: 8px; justify-content: space-between; }
+.typeset label { font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 8px; justify-content: space-between; }
 .typeset select {
   border: 1px solid var(--line); background: var(--paper); border-radius: 5px;
-  font-size: 11px; padding: 3px 4px; flex: 1; margin-left: 6px;
+  font-size: 12px; padding: 3px 4px; flex: 1; margin-left: 6px;
 }
 .typeset input[type=range] { width: 88px; accent-color: var(--accent); }
+/* 排版双列：一行两组「− 数值 +」，数值框可直接敲；长按 ± 连发 */
+/* 排版双列：一行两组「− 数值 +」，数值框可直接敲；长按 ± 连发。
+   右栏净宽约 222px，两列格要压到 102px 内才不挤掉「+」键。 */
+.type-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 10px; padding: 0 2px; }
+.typeset .tcell { display: flex; align-items: center; justify-content: space-between; gap: 4px; font-size: 12px; color: var(--muted); white-space: nowrap; min-width: 0; }
+.typeset .stepper { display: inline-flex; align-items: center; gap: 1px; }
+.typeset .step-btn {
+  width: 19px; height: 19px;
+  border: 1px solid var(--line); background: var(--paper); color: var(--ink);
+  border-radius: 5px; font-size: 12.5px; line-height: 1;
+  cursor: pointer; user-select: none; touch-action: none;
+  display: inline-flex; align-items: center; justify-content: center;
+  flex: 0 0 auto;
+}
+.typeset .step-btn:hover { background: var(--soft); color: var(--accent); border-color: var(--accent); }
+.typeset .step-btn:active { background: var(--line); }
 .typeset label { gap: 6px; }
 .typeset label.row { justify-content: flex-start; }
 .typeset input[type=checkbox] { accent-color: var(--accent); }
+
+/* 字体信息：选字体时实时看到当前字体长什么样 */
+.font-info {
+  padding: 8px 6px; margin: 2px 2px 0;
+  border: 1px solid var(--line-soft); border-radius: 8px;
+  background: var(--line-soft);
+}
+.font-name {
+  font-family: var(--sans); font-size: 11px; color: var(--muted);
+  letter-spacing: .04em; margin-bottom: 5px;
+}
+.font-preview {
+  font-family: var(--font-body); font-size: 22px; line-height: 1.5;
+  color: var(--ink); letter-spacing: .02em;
+  overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+}
 
 .panel-hint {
   margin: 0; padding: 0 4px; font-size: 10px; line-height: 1.75;
@@ -570,7 +619,17 @@ body.focusmode .editor .para.sep { opacity: .45; }
 .panel-hint b { font-weight: 500; }
 .panel-hint + .panel-hint { margin-top: 2px; }
 
-.val { font-size: 10px; color: var(--muted); min-width: 26px; text-align: right; font-variant-numeric: tabular-nums; }
+.val {
+  width: 34px; height: 19px;
+  border: 1px solid transparent; border-radius: 5px;
+  background: transparent; color: var(--ink);
+  font-size: 10.5px; text-align: center;
+  font-variant-numeric: tabular-nums;
+  padding: 0 1px; outline: none;
+  min-width: 0; flex: 0 1 auto;
+}
+.val:hover { border-color: var(--line); }
+.val:focus { border-color: var(--accent); background: var(--paper); }
 .linkbtn.tiny { font-size: 10.5px; padding: 3px 4px; align-self: flex-start; }
 
 .snaps { display: flex; flex-direction: column; gap: 4px; padding: 0 4px; }
@@ -960,6 +1019,62 @@ body.focusmode .editor .para.sep { opacity: .45; }
   .tb-right { gap: 3px; }
 }
 
+/* ---------- 功能区（Word 式常驻工具条） ---------- */
+.ribbon {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  max-width: var(--measure);
+  margin: 0 auto 22px;
+  padding: 5px 8px;
+  background: var(--paper);
+  border: 1px solid var(--line-soft);
+  border-radius: 10px;
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  user-select: none;
+}
+.rib-group { display: flex; align-items: center; gap: 2px; }
+.rib-group + .rib-group { border-left: 1px solid var(--line); padding-left: 6px; margin-left: 4px; }
+.rib-btn {
+  min-width: 28px; height: 27px; padding: 0 6px;
+  border: none; background: transparent; color: var(--muted);
+  border-radius: 6px; cursor: pointer;
+  font: 12.5px/1 Georgia, "Times New Roman", serif;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.rib-btn:hover:not(:disabled) { background: var(--line-soft); color: var(--ink); }
+.rib-btn:active:not(:disabled) { background: var(--line); }
+.rib-btn:disabled { opacity: .35; cursor: default; }
+.rib-btn b { font-weight: 700; }
+.rib-btn i { font-style: italic; }
+.rib-btn s { opacity: .75; }
+.rib-btn code { font-family: var(--mono); font-size: 11px; }
+
+/* 颜色按钮：A 底下一道色条 */
+.sw-a {
+  font: 13px/1 Georgia, serif; color: var(--ink);
+  border-bottom: 2px solid var(--accent); padding-bottom: 1px;
+}
+
+/* 文字色板 */
+.color-pop {
+  position: fixed; z-index: 220;
+  display: flex; gap: 5px; padding: 7px 8px;
+  background: var(--paper); border: 1px solid var(--line);
+  border-radius: 8px; box-shadow: 0 4px 18px rgba(0, 0, 0, .18);
+}
+.color-pop[hidden] { display: none; }
+.color-pop .sw {
+  width: 20px; height: 20px; border-radius: 50%;
+  border: 1px solid var(--line); cursor: pointer; padding: 0;
+  background: var(--sw, transparent);
+  font: 11px/1 Georgia, serif; color: var(--ink);
+}
+.color-pop .sw:hover { transform: scale(1.12); border-color: var(--accent); }
+
 /* ---------- 浮动格式工具条（Word 式选中即排版） ---------- */
 .fmt-bar {
   position: fixed;
@@ -1022,7 +1137,7 @@ body.fullscreen.drawer-rail .rail.right { opacity: 1; pointer-events: auto; }
 
 /* ---------- print ---------- */
 @media print {
-  .topbar, .rail, .blk-handle, .blk-menu, .doc-head, .palette, .menu, .toast, .empty-state { display: none !important; }
+  .topbar, .rail, .blk-handle, .blk-menu, .doc-head, .palette, .menu, .toast, .empty-state, .ribbon, .fmt-bar { display: none !important; }
   body, html { background: #fff; color: #000; }
   .layout { display: block; height: auto; }
   .stage { overflow: visible; padding: 0; }
