@@ -108,7 +108,8 @@ try { var t = (JSON.parse(localStorage.getItem('lyra/ui') || '{}') || {}).theme;
   <section class="stage">
     <div class="sheet" id="sheet">
       <div class="doc-head" id="docHead">
-        <input id="docTitle" class="doc-title" placeholder="无题" spellcheck="false">
+        <div class="doc-label">标题</div>
+        <input id="docTitle" class="doc-title" placeholder="写下标题" spellcheck="false">
         <div class="doc-meta" id="docMeta"></div>
         <!-- 播种的那篇示例：标题下面明说一句。改名之后这条就不再出现 -->
         <p class="doc-sample" id="docSample" hidden>
@@ -117,6 +118,7 @@ try { var t = (JSON.parse(localStorage.getItem('lyra/ui') || '{}') || {}).theme;
         </p>
       </div>
 
+      <div class="doc-label editor-label">正文</div>
       <div id="editor" class="editor" contenteditable="true" spellcheck="false" role="textbox" aria-multiline="true"></div>
 
       <!-- 选中文字时浮出的格式工具条（Word 式操作，不懂 Markdown 也能排版） -->

@@ -243,7 +243,18 @@ body.focus .topbar .sn-sep { opacity: 0; pointer-events: none; }
   font-family: var(--serif); font-size: 30px; font-weight: 500;
   letter-spacing: .02em; line-height: 1.4; padding: 0;
 }
-.doc-title::placeholder { color: var(--line); }
+.doc-title::placeholder { color: var(--muted); opacity: .55; font-weight: 400; }
+/* 标题 / 正文 小标签 */
+.doc-label {
+  font-family: var(--sans);
+  font-size: 10px;
+  letter-spacing: .14em;
+  color: var(--muted);
+  opacity: .55;
+  margin-bottom: 6px;
+  user-select: none;
+}
+.editor-label { margin-top: 22px; }
 .doc-meta {
   margin-top: 10px; font-size: 11.5px; color: var(--muted);
   display: flex; gap: 10px; letter-spacing: .04em;
@@ -290,9 +301,11 @@ body.focus .topbar .sn-sep { opacity: 0; pointer-events: none; }
 
 /* 只有一段且为空时给提示，不常驻 */
 .editor .para:only-child:empty::before {
-  content: "直接写就好，回车即新起一段。";
-  color: var(--line);
+  content: "这里是正文，从这里开始写……回车即新起一段。";
+  color: var(--muted);
+  opacity: .55;
   text-indent: 0;
+  font-weight: 400;
 }
 
 .editor .para[data-type="h1"] {
@@ -318,7 +331,9 @@ body.focus .topbar .sn-sep { opacity: 0; pointer-events: none; }
 }
 .editor .para[data-type="h1"]:empty::before,
 .editor .para[data-type="h2"]:empty::before,
-.editor .para[data-type="h3"]:empty::before { content: "小节标题"; color: var(--line); }
+.editor .para[data-type="h3"]:empty::before { content: "小标题"; color: var(--muted); opacity: .55; }
+.editor .para[data-type="quote"]:empty::before { content: "引用一段话……"; color: var(--muted); opacity: .55; }
+.editor .para[data-type="note"]:empty::before { content: "写一条注释……"; color: var(--muted); opacity: .55; }
 
 .editor .para[data-type="quote"] {
   text-indent: 0;
