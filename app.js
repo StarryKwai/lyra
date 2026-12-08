@@ -3250,8 +3250,8 @@ function bind() {
   // 左右两栏的收起与唤回
   if ($('#btnShutProj')) $('#btnShutProj').addEventListener('click', () => setRailShut('shutProj', true));
   if ($('#btnShutWork')) $('#btnShutWork').addEventListener('click', () => setRailShut('shutWork', true));
-  if ($('#btnOpenProj')) $('#btnOpenProj').addEventListener('click', () => setRailShut('shutProj', false));
-  if ($('#btnOpenWork')) $('#btnOpenWork').addEventListener('click', () => setRailShut('shutWork', false));
+  if ($('#btnOpenProj')) $('#btnOpenProj').addEventListener('click', () => { setRailShut('shutProj', false); setDrawer(''); });
+  if ($('#btnOpenWork')) $('#btnOpenWork').addEventListener('click', () => { setRailShut('shutWork', false); setDrawer(''); });
   applyRailShut();
 
   initDrawers();

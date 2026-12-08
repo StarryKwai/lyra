@@ -945,6 +945,11 @@ body.focusmode .editor .para.sep { opacity: .45; }
   body.drawer-rail .rail-x:hover { background: var(--soft); color: var(--ink); }
   /* 把折叠箭头让开右上角的 × */
   body.drawer-rail #typeToggle { padding-right: 32px; }
+  /* 排版抽屉拉开时，左边的项目/作品栏整个让位（不留把手、不留栏宽） */
+  body.drawer-rail { --col-proj: 0px; --col-work: 0px; }
+  body.drawer-rail .rail.projects,
+  body.drawer-rail .rail.works { display: none; }
+  body.drawer-rail .rail-open { display: none; }
 }
 
 @keyframes slideInR { from { transform: translateX(16px); opacity: .5; } to { transform: none; opacity: 1; } }
