@@ -80,8 +80,44 @@
       const loginState = await auth.getLoginState().catch(() => null);
       currentUser = loginState?.user || null;
       renderAuthUI();
+      initAutoBackup();
     } catch (e) {
       console.warn('CloudBase 初始化失败:', e);
+    }
+  }
+
+  /* ---- 自动云备份：本地保存后防抖静默上传 ---- */
+  let autoBackupTimer = null;
+  let autoBackupRunning = false;
+
+  function initAutoBackup() {
+    window.addEventListener('lyra:saved', () => {
+      /* 未登录不备份 */
+      if (!currentUser) return;
+      /* 用户在设置里关掉了自动备份就不做 */
+      if (localStorage.getItem('lyra/auto-backup') === 'off') return;
+      clearTimeout(autoBackupTimer);
+      /* 停手 3 秒后自动备份一次（防抖） */
+      autoBackupTimer = setTimeout(async () => {
+        if (autoBackupRunning) return;
+        autoBackupRunning = true;
+        try {
+          await backupToCloud();
+          autoBackupDone();
+        } catch (e) {
+          console.warn('自动云备份失败:', e);
+        } finally {
+          autoBackupRunning = false;
+        }
+      }, 3000);
+    });
+  }
+
+  /* 自动备份完成：静默更新保存状态（复用顶栏保存状态，不打扰） */
+  function autoBackupDone() {
+    const el = $('#saveState');
+    if (el && el.dataset && el.dataset.kind === 'saved') {
+      el.textContent = '已保存 · 已同步云端';
     }
   }
 
@@ -243,6 +279,7 @@
     if (currentUser) {
       const email = currentUser.email || '已登录';
       const nickname = currentUser.nickname || currentUser.name || '';
+      const autoOn = localStorage.getItem('lyra/auto-backup') !== 'off';
       el.innerHTML = `
         <div class="cloud-user">
           <span class="cloud-avatar">${(nickname || email || '✓').charAt(0).toUpperCase()}</span>
@@ -251,8 +288,12 @@
             <span class="cloud-email">${email}</span>
           </div>
         </div>
+        <label class="cloud-auto">
+          <input type="checkbox" class="cloud-auto-check" ${autoOn ? 'checked' : ''}>
+          <span>自动云备份（写完自动同步）</span>
+        </label>
         <div class="cloud-btns">
-          <button class="sbtn" data-action="backup">上云备份</button>
+          <button class="sbtn" data-action="backup">立即备份</button>
           <button class="sbtn" data-action="restore">从云端恢复</button>
         </div>
         <div class="cloud-btns">
@@ -260,6 +301,14 @@
           <button class="sbtn ghostly" data-action="signout">退出登录</button>
         </div>
         <div class="cloud-status"></div>`;
+      /* 自动备份开关 */
+      el.querySelector('.cloud-auto-check').addEventListener('change', (e) => {
+        if (e.target.checked) {
+          localStorage.removeItem('lyra/auto-backup');
+        } else {
+          localStorage.setItem('lyra/auto-backup', 'off');
+        }
+      });
       el.querySelector('[data-action="backup"]').addEventListener('click', async () => {
         const s = el.querySelector('.cloud-status');
         s.textContent = '正在备份…';

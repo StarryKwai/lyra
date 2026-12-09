@@ -798,3 +798,15 @@ a { color: inherit; text-decoration: none; }
 .cloud-panel[data-panel="code"] > .sbtn.primary {
   width: 100%;
 }
+
+/* 自动云备份开关 */
+.cloud-auto {
+  display: flex; align-items: center; gap: 8px;
+  padding: 8px 12px; margin-bottom: 10px;
+  background: var(--soft); border-radius: 8px;
+  font-family: var(--sans); font-size: 11.5px; color: var(--muted);
+  cursor: pointer; user-select: none;
+}
+.cloud-auto-check {
+  width: 15px; height: 15px; cursor: pointer; accent-color: var(--accent, #7B8CFF);
+}

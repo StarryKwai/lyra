@@ -504,6 +504,8 @@ async function flush() {
     state.structDirty = false;
     setSaveState('saved', new Date());
     renderStats();
+    /* 通知云模块：本地已落盘，可触发自动云备份 */
+    window.dispatchEvent(new CustomEvent('lyra:saved'));
   } catch (e) {
     setSaveState('fail');
     console.error(e);
