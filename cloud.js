@@ -73,17 +73,17 @@
     }
   }
 
-  /* ---- 登录 / 注册 / 登出 ---- */
+  /* ---- 登录 / 注册 / 登出（CloudBase 鉴权 v2 API） ---- */
   async function signIn(email, password) {
-    const loginState = await auth.signInWithEmailAndPassword(email, password);
-    currentUser = loginState?.user || null;
+    const loginState = await auth.signInWithPassword({ email, password });
+    currentUser = loginState?.user || (await auth.getCurrentUser()).catch(() => null) || null;
     renderAuthUI();
     return currentUser;
   }
 
-  async function signUp(email, password, username) {
-    const res = await auth.signUpWithEmailAndPassword(email, password);
-    /* 注册后发送验证邮件，返回登录态可能为空（需点击激活链接） */
+  async function signUp(email, password) {
+    /* 新版 signUp：邮箱注册，返回 { data, error } */
+    const res = await auth.signUp({ email, password });
     return res;
   }
 
