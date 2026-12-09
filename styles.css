@@ -1502,3 +1502,17 @@ body.fullscreen #btnFull { color: var(--muted); background: var(--line-soft); bo
   color: var(--muted); opacity: .62;
   margin: 0 0 10px; line-height: 1.6;
 }
+
+/* 同步弹窗内状态提示 */
+.sync-modal-status {
+  margin: 10px 0 0; padding: 8px 10px;
+  border-radius: 6px; font-family: var(--sans); font-size: 11.5px;
+  line-height: 1.6; word-break: break-word;
+  background: var(--soft); color: var(--ink-dim, var(--muted));
+}
+.sync-modal-status[data-kind="ok"] {
+  background: rgba(46,125,80,.09); color: #2a6b4a;
+}
+.sync-modal-status[data-kind="fail"] {
+  background: rgba(166,58,36,.09); color: #a63a24;
+}

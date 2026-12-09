@@ -2224,6 +2224,16 @@ function syncStatus(text, hint) {
     const h = $('#syncHint');
     if (h) h.textContent = hint;
   }
+  /* 弹窗内的状态提示（用户能看到的地方） */
+  const ms = $('#syncModalStatus');
+  if (ms) {
+    const full = hint !== undefined && hint ? text + ' · ' + hint : text;
+    ms.textContent = full;
+    ms.hidden = !full;
+    const ok = /正常|已推送|已拉取|成功|正常/.test(text);
+    const bad = /失败|连不上|错误|取消/.test(text);
+    ms.dataset.kind = bad ? 'fail' : (ok ? 'ok' : 'info');
+  }
 }
 
 function timeLabel(ts) {
@@ -2357,13 +2367,24 @@ async function gitTest() {
     if (r.branch && r.branch !== syncCfg().branch) {
       window.LyraGitHub.cfgSet({ branch: r.branch });
       fillSyncForm();
-      toast('分支名已改成 ' + r.branch);
     }
-    syncStatus('连接正常', `仓库 ${r.repo}${r.private ? '（私有）' : ''}｜分支 ${r.branch}｜远端 ${r.sha.slice(0, 7)}`);
+    syncStatus('连接正常', `仓库 ${r.repo}${r.private ? '（私有）' : ''} · 分支 ${r.branch} · 远端 ${r.sha.slice(0, 7)}`);
     toast('连接正常：' + r.repo);
   } catch (e) {
-    syncStatus('连接失败');
-    await askConflict('连不上 GitHub', String(e.message || e));
+    const msg = String(e.message || e);
+    let friendly = msg;
+    if (/404|Not Found/.test(msg)) {
+      const c = syncCfg();
+      friendly = `找不到仓库「${c.repo}」。请检查：仓库名是否拼对（owner/repo）、令牌是否有该仓库的 Contents 读写权限。`;
+    } else if (/401|Bad credentials/.test(msg)) {
+      friendly = '令牌无效或已过期，请重新生成 GitHub token。';
+    } else if (/403/.test(msg)) {
+      friendly = '权限不足：令牌需要 Contents → Read and write 权限。';
+    }
+    syncStatus('连接失败', friendly);
+    /* 弹窗里直接显示，不再额外弹确认框 */
+    const ms = $('#syncModalStatus');
+    if (ms) { ms.hidden = false; ms.dataset.kind = 'fail'; ms.textContent = '❌ ' + friendly; }
   }
 }
 
