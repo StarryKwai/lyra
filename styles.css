@@ -864,27 +864,41 @@ body.focusmode .editor .para.sep { opacity: .45; }
   display: grid; place-items: center;
 }
 
-/* 云账号登录弹窗 */
-.login-modal {
-  position: fixed; inset: 0; z-index: 89;
-  background: rgba(20,18,16,.28);
-  display: grid; place-items: center;
-}
-.login-box {
-  width: 380px; max-width: calc(100vw - 32px);
+/* 同步弹窗：左右双栏（仓库 | 云账号） */
+.sync-dual {
+  display: flex; gap: 0;
+  width: 720px; max-width: calc(100vw - 32px);
+  max-height: calc(100vh - 60px); overflow: hidden;
   background: var(--paper); border: 1px solid var(--line); border-radius: 14px;
-  padding: 28px 28px 24px; box-shadow: 0 24px 60px rgba(0,0,0,.25);
+  box-shadow: 0 24px 60px rgba(0,0,0,.25);
   position: relative;
 }
-.login-box h3 { margin: 0 0 8px; font-size: 17px; font-weight: 500; letter-spacing: .04em; }
-.login-desc { margin: 0 0 20px; font-size: 11.5px; line-height: 1.9; color: var(--muted); }
-.login-close {
-  position: absolute; top: 14px; right: 16px;
-  border: 0; background: transparent; color: var(--muted);
-  font-size: 22px; cursor: pointer; line-height: 1;
+.sync-col {
+  flex: 1 1 0; min-width: 0;
+  padding: 24px 22px 20px;
+  overflow-y: auto;
 }
-.login-close:hover { color: var(--ink); }
-/* 顶栏登录按钮 */
+.sync-col + .sync-col {
+  border-left: 1px solid var(--line);
+}
+.sync-col-head {
+  display: flex; align-items: center; gap: 10px;
+  margin-bottom: 10px;
+}
+.sync-col-icon { font-size: 20px; }
+.sync-col-head h3 { margin: 0; font-size: 15px; font-weight: 500; letter-spacing: .04em; }
+.sync-col-desc {
+  margin: 0 0 18px; font-size: 11px; line-height: 1.9; color: var(--muted);
+}
+.sync-col-desc code { font-family: var(--mono); font-size: 10px; background: var(--soft); padding: 0 3px; border-radius: 3px; }
+.sync-close-x {
+  position: absolute; top: 12px; right: 14px;
+  border: 0; background: transparent; color: var(--muted);
+  font-size: 22px; cursor: pointer; line-height: 1; z-index: 2;
+}
+.sync-close-x:hover { color: var(--ink); }
+
+/* 顶栏同步按钮 */
 .sn-login-btn {
   cursor: pointer;
   border: 0; background: transparent;
@@ -894,22 +908,7 @@ body.focusmode .editor .para.sep { opacity: .45; }
   transition: opacity .22s, color .22s;
 }
 .sn-login-btn:hover { opacity: .95; color: var(--accent, #7B8CFF); }
-.sync-box {
-  width: 470px; max-width: calc(100vw - 32px);
-  max-height: calc(100vh - 60px); overflow-y: auto;
-  background: var(--paper); border: 1px solid var(--line); border-radius: 12px;
-  padding: 20px 22px 18px; box-shadow: 0 24px 60px rgba(0,0,0,.2);
-}
-.sync-box h3 { margin: 0 0 8px; font-size: 14.5px; font-weight: 500; letter-spacing: .04em; }
-.sync-lead { margin: 0 0 16px; font-size: 11.5px; line-height: 1.9; color: var(--muted); }
-.sync-lead code { font-family: var(--mono); font-size: 10.5px; background: var(--soft); padding: 0 3px; border-radius: 3px; }
 
-/* 云账号（Supabase）区 */
-.cloud-section {
-  margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line);
-}
-.cloud-title { margin: 0 0 6px; font-size: 13px; font-weight: 500; letter-spacing: .04em; }
-.cloud-desc { margin: 0 0 12px; font-size: 11px; line-height: 1.8; color: var(--muted); }
 .cloud-auth-form { display: flex; flex-direction: column; gap: 8px; }
 .cloud-auth-form input {
   width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px;
