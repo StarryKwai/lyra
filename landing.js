@@ -135,8 +135,19 @@ function renderChips() {
 
 /* ---- 仓库内容自动拉取：远端独有的稿子进作品墙，标「仓库」角标 ---- */
 async function fetchRemoteWorks() {
-  let cfg;
-  try { cfg = JSON.parse(localStorage.getItem('lyra/github') || '{}'); } catch { return; }
+  /* 配置来源优先级：写作台同步设置 > 只读页保存的仓库 > URL 参数 */
+  let cfg = {};
+  try { cfg = JSON.parse(localStorage.getItem('lyra/github') || '{}'); } catch {}
+  if (!cfg.repo) {
+    try {
+      const r = JSON.parse(localStorage.getItem('lyra/read') || '{}');
+      if (r.repo) cfg = { repo: r.repo, branch: r.branch || 'main', path: r.path || 'lyra', token: r.token || '' };
+    } catch {}
+  }
+  if (!cfg.repo) {
+    const m = location.search.match(/repo=([^&]+)/);
+    if (m) cfg = { repo: decodeURIComponent(m[1]), branch: 'main', path: 'lyra', token: '' };
+  }
   if (!cfg.repo) return;
 
   const path = (cfg.path || 'lyra').replace(/^\/+|\/+$/g, '');
