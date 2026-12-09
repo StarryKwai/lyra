@@ -495,6 +495,8 @@ async function flush() {
     console.error(e);
   }
 }
+/* 版本检测（ver-check.js）刷新前调这里安全落盘 */
+window.__lyraFlush = flush;
 
 function setSaveState(kind, t) {
   const el = $('#saveState');
