@@ -354,7 +354,7 @@ try { var t = (JSON.parse(localStorage.getItem('lyra/ui') || '{}') || {}).theme;
         <button class="sbtn ghostly" id="btnSyncCfg">保存</button>
         <button class="sbtn ghostly" id="btnRead">只读页</button>
       </div>
-      <button class="sbtn danger-link" id="btnUnbind">解绑仓库</button>
+      <button class="sbtn danger-link" id="btnUnbind" hidden>解绑仓库</button>
       <button class="sbtn danger-link subtle" id="btnClearCache">清除本地缓存</button>
       <p class="sync-hint">令牌只存本机 localStorage，不发往别处。<br>公开仓库只填仓库名即可拉取，不需要令牌。</p>
     </div>

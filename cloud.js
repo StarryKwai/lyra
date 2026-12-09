@@ -271,7 +271,15 @@
     const syncModal = $('#syncModal');
     if (!btnOpen) return;
     btnOpen.addEventListener('click', () => {
-      if (syncModal) syncModal.hidden = false;
+      if (syncModal) {
+        syncModal.hidden = false;
+        /* 已绑仓库才显示「解绑」 */
+        try {
+          const cfg = JSON.parse(localStorage.getItem('lyra/github') || '{}');
+          const unbind = $('#btnUnbind');
+          if (unbind) unbind.hidden = !cfg.repo;
+        } catch {}
+      }
       renderAuthUI();
     });
   }

@@ -2139,6 +2139,10 @@ function syncCfg() {
 
 function openSync() {
   fillSyncForm();
+  /* 已绑仓库才显示「解绑」 */
+  const cfg = syncCfg();
+  const unbind = $('#btnUnbind');
+  if (unbind) unbind.hidden = !cfg.repo;
   $('#syncModal').hidden = false;
   if ($('#ghRepo')) $('#ghRepo').focus();
 }
