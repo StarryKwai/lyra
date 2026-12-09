@@ -35,13 +35,13 @@
   let auth = null;
   let currentUser = null;
 
-  /* ---- 初始化 CloudBase SDK（多源 CDN fallback） ---- */
+  /* ---- 初始化 CloudBase SDK（官方 CDN） ---- */
   function loadSDK() {
     return new Promise((resolve, reject) => {
       if (window.cloudbase) return resolve(window.cloudbase);
       const srcs = [
-        'https://cdn.jsdelivr.net/npm/@cloudbase/js-sdk@latest/dist/index.umd.js',
-        'https://unpkg.com/@cloudbase/js-sdk@latest/dist/index.umd.js',
+        'https://static.cloudbase.net/cloudbase-js-sdk/latest/cloudbase.full.js',
+        'https://static.cloudbase.net/cloudbase-js-sdk/2.32.0/cloudbase.full.js',
       ];
       let i = 0;
       function tryLoad() {
