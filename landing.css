@@ -613,3 +613,71 @@ a { color: inherit; text-decoration: none; }
   cursor: pointer;
 }
 .input-ok:hover { opacity: .88; }
+
+/* 同步弹窗（公共：主页/作品页/写作台） */
+.sync-modal {
+  position: fixed; inset: 0; z-index: 88;
+  background: rgba(20,18,16,.22);
+  display: grid; place-items: center;
+}
+.sync-dual {
+  display: flex; gap: 0;
+  width: 420px; max-width: calc(100vw - 32px);
+  max-height: calc(100vh - 60px); overflow: hidden;
+  background: var(--paper); border: 1px solid var(--line); border-radius: 14px;
+  box-shadow: 0 24px 60px rgba(0,0,0,.25);
+  position: relative;
+}
+.sync-col {
+  flex: 1 1 0; min-width: 0;
+  padding: 24px 22px 20px;
+  overflow-y: auto;
+}
+.sync-col-head {
+  display: flex; align-items: center; gap: 10px;
+  margin-bottom: 10px;
+}
+.sync-col-icon { font-size: 20px; }
+.sync-col-head h3 { margin: 0; font-size: 15px; font-weight: 500; letter-spacing: .04em; }
+.sync-col-desc {
+  margin: 0 0 18px; font-size: 11px; line-height: 1.9; color: var(--muted);
+}
+.sync-col-desc code { font-family: var(--mono); font-size: 10px; background: var(--soft); padding: 0 3px; border-radius: 3px; }
+.sync-close-x {
+  position: absolute; top: 12px; right: 14px;
+  border: 0; background: transparent; color: var(--muted);
+  font-size: 22px; cursor: pointer; line-height: 1; z-index: 2;
+}
+.sync-close-x:hover { color: var(--ink); }
+.sn-login-btn {
+  cursor: pointer;
+  border: 0; background: transparent;
+  font-family: inherit; font-size: 11.5px; letter-spacing: .16em;
+  color: var(--ink); opacity: .58;
+  padding: 0; line-height: 1;
+  transition: opacity .22s, color .22s;
+}
+.sn-login-btn:hover { opacity: .95; color: var(--accent, #7B8CFF); }
+.cloud-auth-form { display: flex; flex-direction: column; gap: 8px; }
+.cloud-auth-form input {
+  width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px;
+  background: var(--paper); color: var(--ink); font-family: var(--sans); font-size: 12.5px;
+  outline: none;
+}
+.cloud-auth-form input:focus { border-color: var(--accent); }
+.cloud-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+.cloud-user {
+  display: flex; align-items: center; gap: 10px; margin-bottom: 12px;
+  padding: 10px 12px; background: var(--soft); border-radius: 8px;
+}
+.cloud-avatar {
+  width: 28px; height: 28px; border-radius: 50%;
+  background: var(--accent, #7B8CFF); color: #fff;
+  display: flex; align-items: center; justify-content: center; font-size: 13px;
+}
+.cloud-email { font-family: var(--sans); font-size: 12px; color: var(--ink); }
+.cloud-status {
+  margin-top: 8px; font-family: var(--sans); font-size: 11px;
+  color: var(--muted); line-height: 1.7; min-height: 1.5em;
+}
+.sync-hint { margin: 14px 0 0; font-size: 10px; line-height: 1.8; color: var(--muted); opacity: .8; }

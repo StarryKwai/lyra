@@ -47,6 +47,20 @@
 .sn-brand, .sn-links, .nav-side, .bar-side { align-items: center; }
 .sitenav .nav-side, .bar .bar-side { align-self: center; align-items: center; }
 
+/* 右侧公共元素（🌙 + 同步）永远固定在右端——切换页面时不跳位 */
+.nav-side {
+  margin-left: auto;
+  display: flex; align-items: center; gap: 14px;
+  flex: 0 0 auto;
+}
+/* 写作台额外按钮容器：插在 sn-links 和 nav-side 之间，不挤动 nav-side */
+.nav-mid {
+  display: flex; align-items: center; gap: 8px;
+  margin-left: auto;
+  padding-right: 20px;
+}
+.nav-mid + .nav-side { margin-left: 0; }
+
 /* 仓库条与说明页共用的纸底：两页都只引这一份骨相，别让其中一页忘了 display */
 .bar {
   display: flex;

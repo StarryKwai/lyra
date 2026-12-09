@@ -297,6 +297,15 @@
       }
       renderAuthUI();
     });
+    /* 关闭按钮（所有页面通用） */
+    document.querySelectorAll('[data-sync-close]').forEach((b) => {
+      b.addEventListener('click', () => { if (syncModal) syncModal.hidden = true; });
+    });
+    if (syncModal) {
+      syncModal.addEventListener('click', (e) => {
+        if (e.target === syncModal) syncModal.hidden = true;
+      });
+    }
   }
 
   /* ---- 导出 ---- */
