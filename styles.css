@@ -886,10 +886,14 @@ body.focusmode .editor .para.sep { opacity: .45; }
 .login-close:hover { color: var(--ink); }
 /* 顶栏登录按钮 */
 .sn-login-btn {
-  cursor: pointer; border: 0; background: transparent;
-  font-family: inherit;
+  cursor: pointer;
+  border: 0; background: transparent;
+  font-family: inherit; font-size: 11.5px; letter-spacing: .16em;
+  color: var(--ink); opacity: .58;
+  padding: 0; line-height: 1;
+  transition: opacity .22s, color .22s;
 }
-.sn-login-btn:hover { color: var(--accent); }
+.sn-login-btn:hover { opacity: .95; color: var(--accent, #7B8CFF); }
 .sync-box {
   width: 470px; max-width: calc(100vw - 32px);
   max-height: calc(100vh - 60px); overflow-y: auto;

@@ -1615,7 +1615,8 @@ function renderWorks() {
 
 function workItem(w) {
   const li = document.createElement('li');
-  li.className = 'work-item' + (w.id === state.workId ? ' on' : '') + (w._remote ? ' w-remote' : '');
+  const isRemote = w._remote || w.fromRepo;
+  li.className = 'work-item' + (w.id === state.workId ? ' on' : '') + (isRemote ? ' w-remote' : '');
   li.innerHTML = '<span class="w-title"></span><span class="w-count"></span>'
     + '<span class="w-move" title="移到别的项目">⇄</span><span class="w-del" title="移入回收站">✕</span>';
   li.querySelector('.w-title').textContent = w.title || '无题';
@@ -1626,13 +1627,13 @@ function workItem(w) {
     tag.textContent = '示例';
     li.insertBefore(tag, li.querySelector('.w-count'));
   }
-  if (w._remote) {
+  if (isRemote) {
     const badge = document.createElement('span');
     badge.className = 'w-tag w-tag-remote';
     badge.textContent = '仓库';
     li.insertBefore(badge, li.querySelector('.w-count'));
   }
-  li.title = (w.title || '无题') + (w._remote ? ' · 仓库稿（点击导入编辑）' : '') + (w.sample ? ' · 示例文章' : '') + (w.groupId ? '' : ' · 未分类');
+  li.title = (w.title || '无题') + (isRemote ? ' · 仓库稿' : '') + (w.sample ? ' · 示例文章' : '') + (w.groupId ? '' : ' · 未分类');
 
   li.addEventListener('click', () => {
     if (w._remote) { importRemoteWorkToDesk(w); return; }
@@ -3593,15 +3594,17 @@ async function importRemoteWorkToDesk(w) {
     tx.objectStore('works').put({
       id: w.id, slug: w.slug, title: w.title, author: w.author || '',
       groupId: w.groupId || null, createdAt: w.createdAt || now(), updatedAt: now(),
+      fromRepo: true,
     });
     blocks.forEach((b) => {
       tx.objectStore('blocks').put({ ...b, workId: w.id, updatedAt: now() });
     });
     await new Promise((res, rej) => { tx.oncomplete = res; tx.onerror = () => rej(tx.error); });
-    /* 导入后重载列表并打开 */
+    /* 导入后重载列表并打开，然后重新拉远端合并 */
     await loadWorks();
     await loadGroups();
     await openWork(w.id);
+    fetchRemoteWorksForDesk().catch(() => {});
     toast('已从仓库导入：' + (w.title || '无题'));
   } catch (e) {
     toast('导入失败');
