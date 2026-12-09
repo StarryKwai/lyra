@@ -810,3 +810,57 @@ a { color: inherit; text-decoration: none; }
 .cloud-auto-check {
   width: 15px; height: 15px; cursor: pointer; accent-color: var(--accent, #7B8CFF);
 }
+
+/* ---------- 手机端同步弹窗：双栏改单栏堆叠 ---------- */
+@media (max-width: 700px) {
+  .sync-dual {
+    flex-direction: column;
+    width: calc(100vw - 24px);
+    max-height: calc(100vh - 40px);
+    overflow-y: auto;
+  }
+  .sync-col {
+    padding: 20px 18px 18px;
+    overflow-y: visible;
+  }
+  .sync-col + .sync-col {
+    border-left: 0;
+    border-top: 1px solid var(--line);
+  }
+  /* 按钮组在窄屏下不换行挤压，允许换行 */
+  .sync-btns {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .sbtn {
+    flex: 1 1 auto;
+    min-width: 72px;
+    padding: 8px 10px;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  .cloud-btns {
+    flex-wrap: wrap;
+  }
+  .cloud-btns .sbtn {
+    flex: 1 1 auto;
+    min-width: 80px;
+    padding: 8px 10px;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  /* 关闭按钮更明显 */
+  .sync-close-x {
+    width: 32px; height: 32px; font-size: 20px;
+    top: 10px; right: 10px;
+    background: var(--soft, rgba(0,0,0,.06));
+  }
+  /* 表单输入更宽、字号可读 */
+  .fld { gap: 8px; margin-bottom: 8px; }
+  .fld input { font-size: 14px; padding: 8px 10px; }
+  .cloud-auth-form input {
+    font-size: 14px;
+    padding: 9px 12px;
+  }
+  .cloud-code-input { font-size: 15px !important; }
+}
