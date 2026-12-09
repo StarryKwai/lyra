@@ -405,16 +405,48 @@ function watchScroll() {
   const nav = $('#sitenav');
   if (!nav) return;
   const cover = $('#cover');
+  const works = $('#works');
+  if (!cover || !works) return;
+
+  /* 单向滚动：滑过封面中线后锁定到作品区，不能滑回封面。
+     锁状态用 html.scroll-locked 标记，navHash 里点品牌时清除。 */
+  const threshold = () => cover.offsetHeight * 0.35;
+  const worksTop = () => Math.max(0, works.getBoundingClientRect().top + window.scrollY);
+
   const on = () => {
-    const bottom = cover ? cover.getBoundingClientRect().bottom : 0;
+    const bottom = cover.getBoundingClientRect().bottom;
     nav.classList.toggle('scrolled', bottom <= 58);
-    /* 下滑提示只属于第一屏：一滚动就收起来，
-       否则滑到快见底时它会从顶栏底下探出来，像一行多余的浮字 */
     document.documentElement.classList.toggle('moved', window.scrollY > 40);
+
+    if (!document.documentElement.classList.contains('scroll-locked') && window.scrollY > threshold()) {
+      document.documentElement.classList.add('scroll-locked');
+      window.scrollTo({ top: worksTop(), behavior: 'auto' });
+    }
   };
+
+  /* 锁定后拦截向上滚轮 */
+  const blockUp = (e) => {
+    if (!document.documentElement.classList.contains('scroll-locked')) return;
+    if (e.deltaY < 0) { e.preventDefault(); e.stopPropagation(); }
+  };
+
+  /* 锁定后拦截触摸上滑 */
+  const blockTouchUp = (e) => {
+    if (!document.documentElement.classList.contains('scroll-locked') || !e.touches) return;
+    const curY = e.touches[0].clientY;
+    if (curY > blockTouchUp._lastY) e.preventDefault();
+    blockTouchUp._lastY = curY;
+  };
+
   on();
   window.addEventListener('scroll', on, { passive: true });
   window.addEventListener('resize', on);
+  window.addEventListener('wheel', blockUp, { passive: false, capture: true });
+  window.addEventListener('touchmove', blockTouchUp, { passive: false, capture: true });
+  blockTouchUp._lastY = 0;
+  window.addEventListener('touchstart', (e) => {
+    if (e.touches) blockTouchUp._lastY = e.touches[0].clientY;
+  }, { passive: true, capture: true });
 }
 
 /* 「Lyra」= 封面，「作品」= 作品区：两个入口各做一件事。
@@ -423,6 +455,8 @@ function navHash() {
   const goTo = (id, smooth) => {
     const el = document.getElementById(id);
     if (!el) return;
+    /* 点品牌/封面 → 解除单向滚动锁 */
+    if (id === 'cover') document.documentElement.classList.remove('scroll-locked');
     const top = id === 'cover' ? 0 : Math.max(0, el.getBoundingClientRect().top + window.scrollY);
     try { window.scrollTo({ top, behavior: smooth ? 'smooth' : 'auto' }); }
     catch { window.scrollTo(0, top); }
