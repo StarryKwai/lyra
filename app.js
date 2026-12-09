@@ -2794,8 +2794,25 @@ async function newWork(groupId) {
   const w = { id: uid(), slug: 'work-' + uid().slice(-4), title: '无题', author: '', createdAt: now(), updatedAt: now() };
   if (groupId) w.groupId = groupId;
   await dbPut('works', w);
-  const b = { ...mkBlock(''), workId: w.id };
-  await dbPut('blocks', b);
+  /* 自带模板：示例内容 + 注释提示，照着改就行 */
+  const nowTs = now();
+  const mk = (type, md, order) => ({
+    id: uid(), workId: w.id, type, md, order, tags: [], status: 'draft', createdAt: nowTs, updatedAt: nowTs,
+  });
+  const tpl = [
+    mk('h1', '标题写在这里', 0),
+    mk('note', '※ 提示：标题简洁有力，一到十二字最好。改完标题记得改正文内容。', 1),
+    mk('p', '这里是正文开头。清早从镇上出发时，雾还没散——用这样的细节把读者带进你的文字里。', 2),
+    mk('p', '继续写下去。每按一次回车就是新的一段，边写边自动保存。', 3),
+    mk('quote', '也可以引用一段话——别人的文字、电影台词、或者自己以前写过的句子。', 4),
+    mk('hr', '', 5),
+    mk('h2', '新的一节', 6),
+    mk('note', '※ 分隔线（---）把文章分成不同的场次。标题（## / ###）让结构清晰。', 7),
+    mk('p', '在这一节里写下去。写完之后，右上角「导出」可以存为 Markdown 文件。', 8),
+    mk('note', '※ 导出格式包含 front matter（标题/作者/日期/分类/标签），可直接导入 Hexo、Hugo 等博客系统。', 9),
+    mk('p', '写作小技巧：\n**加粗** 强调重点。\n*斜体* 表示语气。\n`代码` 标记专有名词。', 10),
+  ];
+  for (const b of tpl) await dbPut('blocks', b);
   await loadWorks();
   state.pick = groupId || 'all';
   await openWork(w.id);
