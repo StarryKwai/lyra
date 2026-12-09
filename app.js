@@ -1615,23 +1615,29 @@ function renderWorks() {
 
 function workItem(w) {
   const li = document.createElement('li');
-  li.className = 'work-item' + (w.id === state.workId ? ' on' : '');
+  li.className = 'work-item' + (w.id === state.workId ? ' on' : '') + (w._remote ? ' w-remote' : '');
   li.innerHTML = '<span class="w-title"></span><span class="w-count"></span>'
     + '<span class="w-move" title="移到别的项目">⇄</span><span class="w-del" title="移入回收站">✕</span>';
   li.querySelector('.w-title').textContent = w.title || '无题';
   li.querySelector('.w-count').textContent = w.id === state.workId ? totalWords() : '';
-  /* 列表里也要认得出来：这是那篇示例，不是你写的 */
   if (w.sample) {
     const tag = document.createElement('span');
     tag.className = 'w-tag';
     tag.textContent = '示例';
     li.insertBefore(tag, li.querySelector('.w-count'));
   }
-  li.title = (w.title || '无题') + (w.sample ? ' · 示例文章' : '') + (w.groupId ? '' : ' · 未分类');
+  if (w._remote) {
+    const badge = document.createElement('span');
+    badge.className = 'w-tag w-tag-remote';
+    badge.textContent = '仓库';
+    li.insertBefore(badge, li.querySelector('.w-count'));
+  }
+  li.title = (w.title || '无题') + (w._remote ? ' · 仓库稿（点击导入编辑）' : '') + (w.sample ? ' · 示例文章' : '') + (w.groupId ? '' : ' · 未分类');
 
   li.addEventListener('click', () => {
+    if (w._remote) { importRemoteWorkToDesk(w); return; }
     if (w.id !== state.workId) openWork(w.id);
-    else closeDrawers();   // 点的就是当前这篇：手上先把抽屉收回去，别让正文留在抽屉后面
+    else closeDrawers();
   });
   li.addEventListener('dblclick', () => {
     editInPlace(li.querySelector('.w-title'), w.title || '无题', '标题', async (t) => {
@@ -3533,6 +3539,75 @@ function bind() {
 
 /* ---------- boot ---------- */
 
+/* ---- 仓库稿自动进写作台作品栏 ---- */
+async function fetchRemoteWorksForDesk() {
+  let cfg = {};
+  try { cfg = JSON.parse(localStorage.getItem('lyra/github') || '{}'); } catch {}
+  if (!cfg.repo) {
+    try {
+      const r = JSON.parse(localStorage.getItem('lyra/read') || '{}');
+      if (r.repo) cfg = { repo: r.repo, branch: r.branch || 'main', path: r.path || 'lyra', token: r.token || '' };
+    } catch {}
+  }
+  if (!cfg.repo) return;
+
+  const path = (cfg.path || 'lyra').replace(/^\/+|\/+$/g, '');
+  const branch = cfg.branch || 'main';
+  const urls = [
+    `https://raw.githubusercontent.com/${cfg.repo}/${branch}/${path}/library.json`,
+  ];
+  if (!cfg.token) urls.push(`https://cdn.jsdelivr.net/gh/${cfg.repo}@${branch}/${path}/library.json`);
+
+  let payload = null;
+  for (const url of urls) {
+    try {
+      const r = await fetch(url, { signal: AbortSignal.timeout(6000) });
+      if (!r.ok) continue;
+      const p = await r.json();
+      if (p && Array.isArray(p.works)) { payload = p; break; }
+    } catch { /* try next */ }
+  }
+  if (!payload) return;
+
+  const localSlugs = new Set(state.works.map((w) => w.slug || w.id));
+  for (const rw of payload.works) {
+    const key = rw.slug || rw.id;
+    if (localSlugs.has(key)) continue;
+    const blocks = (payload.blocks || []).filter((b) => b.workId === rw.id);
+    state.works.push({ ...rw, _remote: true, _blocks: blocks });
+    blocks.forEach((b) => state.blocks.push({ ...b, _remote: true }));
+  }
+  /* 远端分组合并（重名跳过） */
+  const gnames = new Set(state.groups.map((g) => g.name));
+  for (const g of payload.groups || []) {
+    if (!gnames.has(g.name)) state.groups.push(g);
+  }
+  state.works.sort((a, b) => (b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0));
+  renderWorks();
+}
+
+async function importRemoteWorkToDesk(w) {
+  const blocks = w._blocks || [];
+  try {
+    const tx = state.db.transaction(['works', 'blocks'], 'readwrite');
+    tx.objectStore('works').put({
+      id: w.id, slug: w.slug, title: w.title, author: w.author || '',
+      groupId: w.groupId || null, createdAt: w.createdAt || now(), updatedAt: now(),
+    });
+    blocks.forEach((b) => {
+      tx.objectStore('blocks').put({ ...b, workId: w.id, updatedAt: now() });
+    });
+    await new Promise((res, rej) => { tx.oncomplete = res; tx.onerror = () => rej(tx.error); });
+    /* 导入后重载列表并打开 */
+    await loadWorks();
+    await loadGroups();
+    await openWork(w.id);
+    toast('已从仓库导入：' + (w.title || '无题'));
+  } catch (e) {
+    toast('导入失败');
+  }
+}
+
 (async function boot() {
   state.db = await openDB();
   applyUI();
@@ -3543,6 +3618,8 @@ function bind() {
   await loadWorks();
   await loadGroups();
   await markSample();
+  /* 仓库稿自动进作品栏（异步，不阻塞编辑器） */
+  fetchRemoteWorksForDesk().catch(() => {});
   const wantId = new URLSearchParams(location.search).get('id');
   const target = (wantId && state.works.find((w) => w.id === wantId)) || state.works[0];
   if (target) {

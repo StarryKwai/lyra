@@ -210,6 +210,10 @@ body.focus .topbar .sn-sep { opacity: 0; pointer-events: none; }
   padding: 0 4px; border-radius: 3px;
   color: var(--accent); border: 1px solid var(--line);
 }
+.w-tag-remote {
+  color: var(--accent); border-color: var(--accent); opacity: .75;
+}
+.w-remote .w-title { opacity: .85; }
 .w-count { font-size: 10px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .rail-foot { margin-top: auto; display: flex; flex-direction: column; gap: 2px; padding-top: 12px; border-top: 1px solid var(--line); }
 .linkbtn {
