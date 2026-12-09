@@ -76,6 +76,16 @@ try { var t = (JSON.parse(localStorage.getItem('lyra/ui') || '{}') || {}).theme;
         <h2 class="works-title">作品</h2>
         <span class="works-en">WORKS</span>
         <span class="works-meta" id="worksMeta"></span>
+        <div class="works-actions">
+          <button class="wk-act-btn" id="btnNewProject" title="新增项目（分类）">
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+            新增项目
+          </button>
+          <button class="wk-act-btn primary" id="btnNewWorkHome" title="新建作品（含模板）">
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+            新建作品
+          </button>
+        </div>
       </header>
 
       <!-- 项目筛选：从顶栏搬回作品头下面，顶栏只留三处入口 -->

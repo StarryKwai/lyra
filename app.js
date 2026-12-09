@@ -1931,6 +1931,7 @@ function frontMatter(w, bs) {
   const d = new Date(w.createdAt);
   const pad = (n) => String(n).padStart(2, '0');
   const words = bs ? bs.reduce((n, b) => n + countWords(b.md), 0) : totalWords();
+  const cat = w.groupId ? (state.groups.find((g) => g.id === w.groupId) || {}).name || '' : '';
   return [
     '---',
     `title: ${yamlStr(w.title || '无题')}`,
@@ -1939,6 +1940,7 @@ function frontMatter(w, bs) {
     `updated: ${new Date(w.updatedAt).toISOString().slice(0, 10)}`,
     `words: ${words}`,
     `slug: ${w.slug || ''}`,
+    `categories: ${cat ? '[' + yamlStr(cat) + ']' : '[]'}`,
     `tags: []`,
     '---',
     '',

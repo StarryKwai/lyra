@@ -337,6 +337,71 @@ function navHash() {
   if (hash) requestAnimationFrame(() => goTo(hash, false));
 }
 
+/* ---- 主页新建项目 / 新建作品 ---- */
+
+async function newProject() {
+  const name = prompt('项目名称（如：诗、散文、随笔、纪念……）');
+  if (!name || !name.trim()) return;
+  try {
+    const db = await openDB();
+    const g = { id: 'g-' + Date.now().toString(36), name: name.trim(), order: state.groups.length, createdAt: Date.now() };
+    await req(db.transaction('groups', 'readwrite').objectStore('groups').put(g));
+    db.close();
+    state.groups.push(g);
+    renderChips();
+    renderCards();
+    renderStat();
+  } catch (e) {
+    alert('创建失败：' + (e.message || e));
+  }
+}
+
+/* Markdown 模板——以旧作为例，分类=项目名，含 tags、示例、提示 */
+function buildTemplateBlocks(workId) {
+  const now = Date.now();
+  const mk = (type, md, order) => ({
+    id: 'b-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 5),
+    workId, type, md, order, tags: [], status: 'draft', createdAt: now, updatedAt: now,
+  });
+  return [
+    mk('h1', '标题写在这里', 0),
+    mk('note', '※ 提示：标题简洁有力，一到十二字最好。改完标题记得改正文内容。', 1),
+    mk('p', '这里是正文开头。清早从镇上出发时，雾还没散——用这样的细节把读者带进你的文字里。', 2),
+    mk('p', '继续写下去。每按一次回车就是新的一段，边写边自动保存。', 3),
+    mk('quote', '也可以引用一段话——别人的文字、电影台词、或者自己以前写过的句子。', 4),
+    mk('hr', '', 5),
+    mk('h2', '新的一节', 6),
+    mk('note', '※ 分隔线（---）把文章分成不同的场次。标题（## / ###）让结构清晰。', 7),
+    mk('p', '在这一节里写下去。写完之后，右上角「导出」可以存为 Markdown 文件。', 8),
+    mk('note', '※ 导出格式包含 front matter（标题/作者/日期/分类/标签），可直接导入 Hexo、Hugo 等博客系统。', 9),
+    mk('p', '写作小技巧：\n**加粗** 强调重点。\n*斜体* 表示语气。\n`代码` 标记专有名词。', 10),
+  ];
+}
+
+async function newWorkFromHome() {
+  try {
+    const db = await openDB();
+    const w = {
+      id: 'w-' + Date.now().toString(36),
+      slug: 'new-' + Date.now().toString(36),
+      title: '无题',
+      author: '',
+      createdAt: Date.now(),
+      updatedAt: Date.now(),
+    };
+    await req(db.transaction('works', 'readwrite').objectStore('works').put(w));
+    const blocks = buildTemplateBlocks(w.id);
+    const btx = db.transaction('blocks', 'readwrite');
+    const bs = btx.objectStore('blocks');
+    blocks.forEach((b) => bs.put(b));
+    await new Promise((res, rej) => { btx.oncomplete = res; btx.onerror = () => rej(btx.error); });
+    db.close();
+    location.href = 'write.html?id=' + encodeURIComponent(w.id);
+  } catch (e) {
+    alert('创建失败：' + (e.message || e));
+  }
+}
+
 (async function boot() {
   requestAnimationFrame(() => requestAnimationFrame(() => document.documentElement.classList.add('ready')));
 
@@ -361,6 +426,12 @@ function navHash() {
 
   /* 自动拉取仓库里远端独有的稿子（不覆盖本地） */
   fetchRemoteWorks().catch(() => {});
+
+  /* 主页新建按钮 */
+  const btnProj = $('#btnNewProject');
+  const btnWork = $('#btnNewWorkHome');
+  if (btnProj) btnProj.addEventListener('click', newProject);
+  if (btnWork) btnWork.addEventListener('click', newWorkFromHome);
 
   /* 横竖屏 / 窗口宽度变了，「点开是读还是改」跟着变，卡片链接要重算 */
   const mq = window.matchMedia('(max-width: 900px)');

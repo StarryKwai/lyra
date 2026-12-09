@@ -258,6 +258,27 @@ a { color: inherit; text-decoration: none; }
   font-size: 10px; letter-spacing: .14em; color: var(--ink-faint);
   font-variant-numeric: tabular-nums;
 }
+.works-actions {
+  display: flex; gap: 8px; align-items: center;
+}
+.wk-act-btn {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 5px 12px; border: 1px solid var(--line); border-radius: 6px;
+  background: transparent; color: var(--ink-dim);
+  font-family: var(--sans); font-size: 11px; letter-spacing: .06em;
+  cursor: pointer; transition: all .2s;
+}
+.wk-act-btn:hover {
+  border-color: var(--accent, #7B8CFF);
+  color: var(--ink);
+}
+.wk-act-btn.primary {
+  background: var(--accent, #7B8CFF); border-color: var(--accent, #7B8CFF);
+  color: #fff;
+}
+.wk-act-btn.primary:hover {
+  opacity: .85; color: #fff;
+}
 
 /* 项目筛选：回到作品头下面，窄屏横向滑，右缘渐隐 */
 .works-filter {
