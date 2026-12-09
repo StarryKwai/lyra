@@ -506,10 +506,36 @@ async function flush() {
     renderStats();
     /* 通知云模块：本地已落盘，可触发自动云备份 */
     window.dispatchEvent(new CustomEvent('lyra:saved'));
+    scheduleAutoPush();
   } catch (e) {
     setSaveState('fail');
     console.error(e);
   }
+}
+
+/* 自动 GitHub 推送：仅在「没登云账号、但绑了仓库」时启用（云账号优先） */
+let autoPushTimer = null;
+let autoPushBusy = false;
+
+function scheduleAutoPush() {
+  /* 已经登录云账号 → 云备份优先，GitHub 保持手动 */
+  if (window.LyraCloud && window.LyraCloud.user) return;
+  const cfg = syncCfg();
+  if (!cfg.repo || !cfg.token) return;
+  clearTimeout(autoPushTimer);
+  autoPushTimer = setTimeout(async () => {
+    if (autoPushBusy || state.syncBusy) return;
+    /* 再次确认此刻仍无云账号 */
+    if (window.LyraCloud && window.LyraCloud.user) return;
+    autoPushBusy = true;
+    try {
+      await gitPush();
+    } catch (e) {
+      console.warn('自动推送失败:', e);
+    } finally {
+      autoPushBusy = false;
+    }
+  }, 30000); /* 停手 30 秒推一次，避免 commit 太密 */
 }
 /* 版本检测（ver-check.js）刷新前调这里安全落盘 */
 window.__lyraFlush = flush;

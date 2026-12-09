@@ -957,3 +957,10 @@ a { color: inherit; text-decoration: none; }
   color: var(--muted); opacity: .7;
   margin: 2px 0 10px; letter-spacing: .02em;
 }
+
+/* 备份模式提示 */
+.cloud-mode-tip {
+  font-family: var(--sans); font-size: 10px;
+  color: var(--muted); opacity: .62;
+  margin: 0 0 10px; line-height: 1.6;
+}
