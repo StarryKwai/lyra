@@ -359,6 +359,13 @@ try { var t = (JSON.parse(localStorage.getItem('lyra/ui') || '{}') || {}).theme;
     <p class="sync-hint">令牌只存在这台电脑的 localStorage 里，不会发往别处；共用电脑请随手清掉。<br>
       别的机器要读同一份稿，就让那台机器也填同一个仓库（只填仓库、不填令牌也能拉公开库）。<br>
       「只读页」会给出一串 <code>read.html?repo=…</code> 链接：<b>仓库公开</b>时谁都能打开，不需要令牌。</p>
+
+    <!-- Supabase 云账号：登录 + 云备份/恢复 -->
+    <div class="cloud-section">
+      <h4 class="cloud-title">☁️ 云账号 · 跨设备同步</h4>
+      <p class="cloud-desc">登录后一键备份到云端，换设备恢复。本地优先不变——不登录照常写作。</p>
+      <div id="cloudAuth"></div>
+    </div>
   </div>
 </div>
 
@@ -390,6 +397,7 @@ try { var t = (JSON.parse(localStorage.getItem('lyra/ui') || '{}') || {}).theme;
 
 <script src="zip.js"></script>
 <script src="sync.js"></script>
+<script src="cloud.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
