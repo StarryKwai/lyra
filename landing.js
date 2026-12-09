@@ -408,19 +408,16 @@ function watchScroll() {
   const works = $('#works');
   if (!cover || !works) return;
 
-  /* 单向滚动：滑过封面中线后锁定到作品区，不能滑回封面。
+  /* 单向滚动：自然滑动，完全滑过封面后才锁定到作品区。
      锁状态用 html.scroll-locked 标记，navHash 里点品牌时清除。 */
-  const threshold = () => cover.offsetHeight * 0.35;
-  const worksTop = () => Math.max(0, works.getBoundingClientRect().top + window.scrollY);
-
   const on = () => {
     const bottom = cover.getBoundingClientRect().bottom;
     nav.classList.toggle('scrolled', bottom <= 58);
     document.documentElement.classList.toggle('moved', window.scrollY > 40);
 
-    if (!document.documentElement.classList.contains('scroll-locked') && window.scrollY > threshold()) {
+    /* 封面完全滑出视口 → 锁定 */
+    if (!document.documentElement.classList.contains('scroll-locked') && bottom <= 0) {
       document.documentElement.classList.add('scroll-locked');
-      window.scrollTo({ top: worksTop(), behavior: 'auto' });
     }
   };
 
