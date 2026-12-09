@@ -282,29 +282,34 @@
 
   /* ---- 顶栏「同步」按钮 → 打开同步弹窗 ---- */
   function initLoginModal() {
-    const btnOpen = $('#btnOpenLogin');
-    const syncModal = $('#syncModal');
-    if (!btnOpen) return;
-    btnOpen.addEventListener('click', () => {
-      if (syncModal) {
-        syncModal.hidden = false;
-        /* 已绑仓库才显示「解绑」 */
-        try {
-          const cfg = JSON.parse(localStorage.getItem('lyra/github') || '{}');
-          const unbind = $('#btnUnbind');
-          if (unbind) unbind.hidden = !cfg.repo;
-        } catch {}
-      }
-      renderAuthUI();
-    });
-    /* 关闭按钮（所有页面通用） */
-    document.querySelectorAll('[data-sync-close]').forEach((b) => {
-      b.addEventListener('click', () => { if (syncModal) syncModal.hidden = true; });
-    });
-    if (syncModal) {
-      syncModal.addEventListener('click', (e) => {
-        if (e.target === syncModal) syncModal.hidden = true;
+    try {
+      const btnOpen = $('#btnOpenLogin');
+      const syncModal = $('#syncModal');
+      if (!btnOpen) return;
+      btnOpen.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (syncModal) {
+          syncModal.hidden = false;
+          try {
+            const cfg = JSON.parse(localStorage.getItem('lyra/github') || '{}');
+            const unbind = $('#btnUnbind');
+            if (unbind) unbind.hidden = !cfg.repo;
+          } catch {}
+        }
+        renderAuthUI();
       });
+      /* 关闭按钮 */
+      document.querySelectorAll('[data-sync-close]').forEach((b) => {
+        b.addEventListener('click', () => { if (syncModal) syncModal.hidden = true; });
+      });
+      if (syncModal) {
+        syncModal.addEventListener('click', (e) => {
+          if (e.target === syncModal) syncModal.hidden = true;
+        });
+      }
+    } catch (e) {
+      console.warn('initLoginModal 失败:', e);
     }
   }
 
@@ -314,10 +319,14 @@
     get user() { return currentUser; },
   };
 
-  /* 自动初始化 */
+  /* 自动初始化：登录弹窗独立于 SDK 初始化，SDK 失败也能弹窗 */
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', () => { init(); initLoginModal(); });
+    document.addEventListener('DOMContentLoaded', () => {
+      initLoginModal();
+      init().catch((e) => console.warn('Supabase SDK 加载失败:', e));
+    });
   } else {
-    init(); initLoginModal();
+    initLoginModal();
+    init().catch((e) => console.warn('Supabase SDK 加载失败:', e));
   }
 })();
