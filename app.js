@@ -376,20 +376,31 @@ async function seedIfEmpty() {
   if (flag) return;
   await dbPut('meta', { key: 'seeded', at: now() });
   if (state.works.length) return;
-  /* 引导稿：第一次写作前的说明，永远置顶 */
+  /* 引导稿：写作教程 + 功能说明，永远置顶 */
   const w = { id: uid(), slug: 'first-guide', title: '第一次写作前，可以看看这个。', author: '', createdAt: now(), updatedAt: now(), sample: true, pinned: true };
   const blocks = [
     { type: 'h1', md: '欢迎来到 Lyra' },
     { type: 'p', md: '这是一个安静的写作空间。没有广告，没有推荐，只有你和你的文字。' },
-    { type: 'p', md: '**怎么开始写？** 点左栏「新建作品」，就是一张白纸。每按一次回车，新的一段就出现了。' },
     { type: 'quote', md: '写作不是要写得好，而是要开始写。' },
+    { type: 'h1', md: '怎么写一篇' },
+    { type: 'h2', md: '标题写在这里' },
+    { type: 'note', md: '※ 提示：标题简洁有力，一到十二字最好。改完标题记得改正文内容。' },
+    { type: 'p', md: '这里是正文开头。清早从镇上出发时，雾还没散——用这样的细节把读者带进你的文字里。' },
+    { type: 'p', md: '继续写下去。每按一次回车就是新的一段，边写边自动保存。' },
+    { type: 'quote', md: '也可以引用一段话——别人的文字、电影台词、或者自己以前写过的句子。' },
+    { type: 'hr', md: '' },
+    { type: 'h2', md: '新的一节' },
+    { type: 'note', md: '※ 分隔线（---）把文章分成不同的场次。标题（## / ###）让结构清晰。' },
+    { type: 'p', md: '在这一节里写下去。写完之后，右上角「导出」可以存为 Markdown 文件。' },
+    { type: 'h1', md: '写作小技巧' },
+    { type: 'p', md: '**加粗** 强调重点。\n*斜体* 表示语气。\n`代码` 标记专有名词。' },
     { type: 'h1', md: '这些功能你可能用得到' },
     { type: 'p', md: '**排版**：右侧面板可以调字体、字号、行距、缩进——怎么舒服怎么来。' },
     { type: 'p', md: '**保存**：不用手动保存，停手半秒就自动存好了。关掉浏览器也不丢。' },
-    { type: 'p', md: '**导出**：顶栏「导出」可以下载 Markdown 文件，或者整个文库的 ZIP 备份。' },
+    { type: 'p', md: '**导出**：顶栏「导出」可以下载 Markdown 文件，或者整个文库的 ZIP 备份。导出格式包含 front matter（标题/作者/日期/分类/标签），可直接导入 Hexo、Hugo 等博客系统。' },
     { type: 'p', md: '**同步**：点右上角「同步」，可以绑定 GitHub 仓库或者登录云账号，换设备也能接着写。' },
     { type: 'hr', md: '' },
-    { type: 'note', md: '※ 这篇是引导稿，读完可以删掉。删掉后不会再出现。' },
+    { type: 'note', md: '※ 这篇是引导稿，读完可以删掉。删掉后不会再出现。新建的作品是空白的，直接开写。' },
   ].map((s) => ({ ...mkBlock(s.md, s.type), workId: w.id }));
   blocks.forEach((b, i) => (b.order = i));
   for (const b of blocks) await dbPut('blocks', b);
