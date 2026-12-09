@@ -18,7 +18,7 @@ try { var t = (JSON.parse(localStorage.getItem('lyra/ui') || '{}') || {}).theme;
 </head>
 <body>
 
-<!-- 顶栏与主页、仓库、写作台同一条 -->
+<!-- 顶栏与主页、作品、写作台同一条 -->
 <header class="bar">
   <a class="sn-brand" href="index.html#cover" title="回到封面"><span class="sn-star">✦</span><span>Lyra</span></a>
 
@@ -29,13 +29,13 @@ try { var t = (JSON.parse(localStorage.getItem('lyra/ui') || '{}') || {}).theme;
 
   <div class="bar-mid"></div>
 
-  <div class="bar-side">
+  <div class="bar-side nav-side">
     <button class="sn-theme" type="button" title="深色模式" aria-label="切换到深色模式">
       <svg class="i-moon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 3a9 9 0 1 0 0 18 4.5 4.5 0 0 0 0-9 4.5 4.5 0 0 1 0-9Z"/></svg>
       <svg class="i-sun" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="4"/><path d="M12 2.6v2M12 19.4v2M2.6 12h2M19.4 12h2M5.4 5.4l1.4 1.4M17.2 17.2l1.4 1.4M18.6 5.4l-1.4 1.4M6.8 17.2l-1.4 1.4"/></svg>
     </button>
     <a class="sn-link on" href="guide.html" aria-current="page">使用说明</a>
-    <a class="sn-link" href="read.html?bind=1">仓库</a>
+    <button type="button" class="sn-link sn-login-btn" id="btnOpenLogin" title="同步设置">同步</button>
   </div>
 </header>
 
@@ -47,7 +47,7 @@ try { var t = (JSON.parse(localStorage.getItem('lyra/ui') || '{}') || {}).theme;
     <h1 class="g-title">使用说明</h1>
     <p class="g-lead">
       Lyra 是一个只给自己用的写作台：字写在这里，作品挂在同一面墙上。
-      这一页只讲清楚三件事——写在哪、存在哪、怎么带走。三分钟读完。
+      这一页讲清楚——写在哪、存在哪、怎么带走、怎么同步。三分钟读完。
     </p>
 
     <!-- 01 -->
@@ -57,7 +57,9 @@ try { var t = (JSON.parse(localStorage.getItem('lyra/ui') || '{}') || {}).theme;
         <h2 class="g-h">写下第一篇</h2>
       </div>
 
-      <p class="g-p">点顶栏的「写作台」。第一次进去会有一个空的项目和一篇空稿子，光标已经在第一段，直接写就行——不用先建项目，也不用先起标题。</p>
+      <p class="g-p">点左栏「新建作品」，就是一张<b>空白的纸</b>，光标已经在标题处，直接写就行——不用先建项目，也不用先起标题。</p>
+
+      <p class="g-p">第一次进来会看到一篇<em>引导稿</em>「第一次写作前，可以看看这个。」，介绍了写作、排版、保存、导出、同步的基本用法。读完可以删掉。</p>
 
       <p class="g-p">写作台有两副面孔：</p>
       <dl class="g-pair">
@@ -67,7 +69,9 @@ try { var t = (JSON.parse(localStorage.getItem('lyra/ui') || '{}') || {}).theme;
 
       <p class="g-p">左边两栏是<em>项目</em>和<em>作品</em>。项目像抽屉，作品是抽屉里的稿子；收起两栏后，它们会变成贴在最左缘的「项目 ›」「作品 ›」，点一下再回来。</p>
 
-      <p class="g-p">写完不用找保存按钮。<b>停手半秒，它自己就存了</b>——右下角会安静地显示一次「已保存」。</p>
+      <p class="g-p">写完不用找保存按钮。<b>停手半秒，它自己就存了</b>——顶栏会安静地显示「已就绪」。</p>
+
+      <p class="g-p"><b>版本备份</b>：右侧面板可以随时「存一版」，像游戏存档一样，出问题了可以回退。</p>
     </section>
 
     <!-- 02 -->
@@ -77,9 +81,11 @@ try { var t = (JSON.parse(localStorage.getItem('lyra/ui') || '{}') || {}).theme;
         <h2 class="g-h">在墙上看见它们</h2>
       </div>
 
-      <p class="g-p">主页往下滑，封面之后就 <a href="index.html#works">作品墙</a>：所有稿子按项目排开，最新的在前。点开任意一篇是只读页——只有字，没有工具栏。</p>
+      <p class="g-p">主页往下滑，封面之后就是 <a href="index.html#works">作品墙</a>：所有稿子按项目排开。滑到底部后页面会锁定在作品区——点顶栏「Lyra」回到封面。</p>
 
-      <p class="g-p">只读页是可以给别人的。<span class="g-dim">（这件事要接上「仓库」才成立，见下一节。）</span></p>
+      <p class="g-p">顶部的<em>分类筛选</em>可以按项目过滤作品。<b>长按分类标签 0.5 秒</b>可以拖拽调整顺序。</p>
+
+      <p class="g-p">作品页还可以<b>新建项目</b>来组织你的稿子——诗、散文、随笔，怎么分都行。</p>
     </section>
 
     <!-- 03 -->
@@ -89,11 +95,11 @@ try { var t = (JSON.parse(localStorage.getItem('lyra/ui') || '{}') || {}).theme;
         <h2 class="g-h">稿子存在哪</h2>
       </div>
 
-      <p class="g-p">存在<em>这台设备的浏览器</em>里。不上传，不中转，断网也能写。</p>
+      <p class="g-p">存在<em>这台设备的浏览器</em>里（IndexedDB）。不上传，不中转，断网也能写。</p>
 
       <div class="g-note">
         <p class="g-note-h">这件事的另一面</p>
-        <p>换电脑、换浏览器、清理浏览器数据，稿子都不会自己跟过去。<b>动手之前先导出。</b></p>
+        <p>换电脑、换浏览器、清理浏览器数据，稿子都不会自己跟过去。<b>动手之前先导出，或者绑仓库/登录云账号。</b></p>
         <p class="g-note-how">写作台 →「导出」→ <b>全量 ZIP（md + json）</b><br><span>md 是能直接读的正文，json 是整个书架，两个都在同一个压缩包里。</span></p>
       </div>
     </section>
@@ -102,18 +108,29 @@ try { var t = (JSON.parse(localStorage.getItem('lyra/ui') || '{}') || {}).theme;
     <section class="g-sec">
       <div class="g-head">
         <span class="g-num">04</span>
-        <h2 class="g-h">仓库：不是必需的</h2>
+        <h2 class="g-h">同步：两种方式</h2>
       </div>
 
-      <p class="g-p">不绑仓库，写作和作品墙都照常。仓库只解决两件事：</p>
+      <p class="g-p">点顶栏任意页面的「同步」按钮，弹出同步设置。左边是<em>仓库绑定</em>，右边是<em>云账号</em>——选一种用就行，也可以都用。</p>
+
+      <h3 class="g-sub">📦 仓库绑定（GitHub）</h3>
+      <p class="g-p">把整库提交到<b>你自己的 GitHub 仓库</b>，换设备时读回来。每篇一份 <code>.md</code>，外加一份 <code>library.json</code>。</p>
       <ol class="g-list">
-        <li>把整个书架放进<b>你自己的 GitHub 仓库</b>（<code>lyra/library.json</code>），换设备时读回来，顺便多一份版本记录。</li>
-        <li>生成一条<b>只读链接</b>，别人打开只看到作品，看不到工具栏，也不需要你的账号。</li>
+        <li>在 GitHub 创建一个仓库（公开或私有都行）。</li>
+        <li>在同步弹窗填 <code>owner/repo</code>，再填一份 fine-grained token（权限只要 <code>Contents → Read and Write</code>）。</li>
+        <li>点「测试连接」确认成功，然后「保存」。</li>
+        <li>之后点「推送」上传，「拉取」下载。别的机器也填同一个仓库就行。</li>
       </ol>
+      <p class="g-hint">令牌只存这台设备的 localStorage，不发往别处。公开仓库只填仓库名即可拉取。</p>
 
-      <p class="g-p">仓库公开时谁都能打开；私有仓库要在<a href="read.html?bind=1">仓库</a>页填一份只读令牌——fine-grained token，权限只要 <code>Contents → Read</code>。令牌只留在这台设备上。</p>
-
-      <p class="g-hint"><b>从远端拉取会覆盖本机现有的作品</b>，第一次接之前，照上一节先导出一份。</p>
+      <h3 class="g-sub">☁️ 云账号（Supabase）</h3>
+      <p class="g-p">注册一个云账号，一键备份到云端，换设备一键恢复。</p>
+      <ol class="g-list">
+        <li>点「同步」→ 右侧「注册」，填邮箱 + 密码（至少 6 位，含 3 种字符）。</li>
+        <li>去邮箱查收验证邮件，点确认链接。</li>
+        <li>回来登录，点「上云备份」或「从云端恢复」。</li>
+      </ol>
+      <p class="g-hint">数据存 Supabase 云端（PostgreSQL），每条只对你可见。本地 IndexedDB 仍是主存储。</p>
     </section>
 
     <!-- 05 -->
@@ -136,6 +153,7 @@ try { var t = (JSON.parse(localStorage.getItem('lyra/ui') || '{}') || {}).theme;
       <dl class="g-keys">
         <div><dt><kbd>Ctrl</kbd><kbd>K</kbd></dt><dd>命令面板：新建、导出、改版式，都在这里</dd></div>
         <div><dt><kbd>Ctrl</kbd><kbd>S</kbd></dt><dd>立刻存一次（平时不用按）</dd></div>
+        <div><dt><kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>S</kbd></dt><dd>存一版（版本备份）</dd></div>
         <div><dt><kbd>Ctrl</kbd><kbd>.</kbd></dt><dd>专注模式，只留正文</dd></div>
         <div><dt><kbd>Ctrl</kbd><kbd>Alt</kbd><kbd>0–3</kbd></dt><dd>正文 / 一级 / 二级 / 三级标题</dd></div>
         <div><dt><kbd>Ctrl</kbd><kbd>P</kbd></dt><dd>打印或存为 PDF</dd></div>
@@ -158,5 +176,44 @@ try { var t = (JSON.parse(localStorage.getItem('lyra/ui') || '{}') || {}).theme;
 
 </main>
 
+<!-- 同步弹窗 -->
+<div class="sync-modal" id="syncModal" hidden>
+  <div class="sync-dual">
+    <div class="sync-col">
+      <div class="sync-col-head">
+        <span class="sync-col-icon">📦</span>
+        <h3>仓库绑定</h3>
+      </div>
+      <p class="sync-col-desc">把整库提交到<b>你自己的</b> GitHub 仓库。</p>
+      <label class="fld"><span>仓库</span><input id="ghRepo" placeholder="owner/repo" spellcheck="false"></label>
+      <label class="fld"><span>分支</span><input id="ghBranch" placeholder="留空 = 仓库默认" spellcheck="false"></label>
+      <label class="fld"><span>目录</span><input id="ghPath" placeholder="lyra" spellcheck="false"></label>
+      <label class="fld"><span>令牌</span><input id="ghToken" type="password" placeholder="repo 权限的 fine-grained token" spellcheck="false"></label>
+      <div class="sync-btns">
+        <button class="sbtn" id="btnSyncTest">测试连接</button>
+        <button class="sbtn" id="btnPush">推送</button>
+        <button class="sbtn" id="btnPull">拉取</button>
+        <button class="sbtn ghostly" id="btnSyncCfg">保存</button>
+        <button class="sbtn ghostly" id="btnRead">只读页</button>
+      </div>
+      <button class="sbtn danger-link" id="btnUnbind" hidden>解绑仓库</button>
+      <button class="sbtn danger-link subtle" id="btnClearCache">清除本地缓存</button>
+      <p class="sync-hint">令牌只存本机 localStorage，不发往别处。</p>
+    </div>
+    <div class="sync-col">
+      <div class="sync-col-head">
+        <span class="sync-col-icon">☁️</span>
+        <h3>云账号</h3>
+      </div>
+      <p class="sync-col-desc">登录后一键备份到云端，换设备一键恢复。</p>
+      <div id="cloudAuth"></div>
+      <p class="sync-hint">数据存 Supabase 云端，每条只对你可见。<br>本地 IndexedDB 仍是主存储。</p>
+    </div>
+  </div>
+  <button class="sync-close-x" data-sync-close aria-label="关闭">×</button>
+</div>
+
+<script src="sync.js"></script>
+<script src="cloud.js"></script>
 </body>
 </html>
