@@ -185,74 +185,64 @@
 
   /* ---- UI 渲染 ---- */
   function renderAuthUI() {
-    const el = $('#cloudAuth');
-    if (!el) return;
-    if (currentUser) {
-      el.innerHTML = `
-        <div class="cloud-user">
-          <span class="cloud-avatar">✓</span>
-          <span class="cloud-email">${currentUser.email || '已登录'}</span>
-        </div>
-        <div class="cloud-btns">
-          <button class="sbtn" id="btnCloudBackup">上云备份</button>
-          <button class="sbtn" id="btnCloudRestore">从云端恢复</button>
-          <button class="sbtn ghostly" id="btnCloudSignOut">退出登录</button>
-        </div>
-        <div class="cloud-status" id="cloudStatus"></div>`;
-      $('#btnCloudBackup').addEventListener('click', async () => {
-        const s = $('#cloudStatus');
-        s.textContent = '正在备份…';
-        try {
-          const r = await backupToCloud();
-          s.textContent = `✅ 备份完成：${r.works} 篇 / ${r.blocks} 块 / ${r.groups} 项目`;
-        } catch (e) {
-          s.textContent = '❌ 备份失败：' + e.message;
-        }
-      });
-      $('#btnCloudRestore').addEventListener('click', async () => {
-        const s = $('#cloudStatus');
-        s.textContent = '正在恢复…';
-        try {
-          const r = await restoreFromCloud();
-          s.textContent = `✅ 恢复完成：${r.works} 篇 / ${r.blocks} 块 / ${r.groups} 项目。刷新页面查看。`;
-        } catch (e) {
-          s.textContent = '❌ 恢复失败：' + e.message;
-        }
-      });
-      $('#btnCloudSignOut').addEventListener('click', signOut);
-    } else {
-      el.innerHTML = `
-        <div class="cloud-auth-form">
-          <input id="cloudEmail" type="email" placeholder="邮箱" spellcheck="false">
-          <input id="cloudPassword" type="password" placeholder="密码（至少 6 位）">
-          <div class="cloud-btns">
-            <button class="sbtn" id="btnSignIn">登录</button>
-            <button class="sbtn ghostly" id="btnSignUp">注册</button>
+    const containers = [$('#cloudAuth'), $('#cloudAuthModal')].filter(Boolean);
+    if (!containers.length) return;
+    containers.forEach((el) => {
+      if (currentUser) {
+        el.innerHTML = `
+          <div class="cloud-user">
+            <span class="cloud-avatar">✓</span>
+            <span class="cloud-email">${currentUser.email || '已登录'}</span>
           </div>
-          <div class="cloud-status" id="cloudStatus"></div>
-        </div>`;
-      $('#btnSignIn').addEventListener('click', async () => {
-        const s = $('#cloudStatus');
-        try {
-          await signIn($('#cloudEmail').value.trim(), $('#cloudPassword').value);
-        } catch (e) {
-          s.textContent = '❌ ' + e.message;
-        }
-      });
-      $('#btnSignUp').addEventListener('click', async () => {
-        const s = $('#cloudStatus');
-        try {
-          const r = await signUp($('#cloudEmail').value.trim(), $('#cloudPassword').value);
-          if (r.user && !r.session) {
-            s.textContent = '✅ 注册成功！请查收验证邮件后登录。';
-          } else {
-            s.textContent = '✅ 注册成功！';
-          }
-        } catch (e) {
-          s.textContent = '❌ ' + e.message;
-        }
-      });
-    }
+          <div class="cloud-btns">
+            <button class="sbtn" data-action="backup">上云备份</button>
+            <button class="sbtn" data-action="restore">从云端恢复</button>
+            <button class="sbtn ghostly" data-action="signout">退出登录</button>
+          </div>
+          <div class="cloud-status"></div>`;
+        el.querySelector('[data-action="backup"]').addEventListener('click', async () => {
+          const s = el.querySelector('.cloud-status');
+          s.textContent = '正在备份…';
+          try {
+            const r = await backupToCloud();
+            s.textContent = `✅ 备份完成：${r.works} 篇 / ${r.blocks} 块 / ${r.groups} 项目`;
+          } catch (e) { s.textContent = '❌ 备份失败：' + e.message; }
+        });
+        el.querySelector('[data-action="restore"]').addEventListener('click', async () => {
+          const s = el.querySelector('.cloud-status');
+          s.textContent = '正在恢复…';
+          try {
+            const r = await restoreFromCloud();
+            s.textContent = `✅ 恢复完成：${r.works} 篇 / ${r.blocks} 块。刷新页面查看。`;
+          } catch (e) { s.textContent = '❌ 恢复失败：' + e.message; }
+        });
+        el.querySelector('[data-action="signout"]').addEventListener('click', signOut);
+      } else {
+        el.innerHTML = `
+          <div class="cloud-auth-form">
+            <input type="email" placeholder="邮箱" spellcheck="false" class="cloud-email-input">
+            <input type="password" placeholder="密码（至少 6 位）" class="cloud-pass-input">
+            <div class="cloud-btns">
+              <button class="sbtn" data-action="signin">登录</button>
+              <button class="sbtn ghostly" data-action="signup">注册</button>
+            </div>
+            <div class="cloud-status"></div>
+          </div>`;
+        el.querySelector('[data-action="signin"]').addEventListener('click', async () => {
+          const s = el.querySelector('.cloud-status');
+          try {
+            await signIn(el.querySelector('.cloud-email-input').value.trim(), el.querySelector('.cloud-pass-input').value);
+          } catch (e) { s.textContent = '❌ ' + e.message; }
+        });
+        el.querySelector('[data-action="signup"]').addEventListener('click', async () => {
+          const s = el.querySelector('.cloud-status');
+          try {
+            const r = await signUp(el.querySelector('.cloud-email-input').value.trim(), el.querySelector('.cloud-pass-input').value);
+            s.textContent = (r.user && !r.session) ? '✅ 注册成功！请查收验证邮件后登录。' : '✅ 注册成功！';
+          } catch (e) { s.textContent = '❌ ' + e.message; }
+        });
+      }
+    });
   }
 
   /* ---- 顶栏登录按钮 → 打开登录弹窗 ---- */
@@ -261,15 +251,12 @@
     const btnOpen = $('#btnOpenLogin');
     const btnClose = $('#btnCloseLogin');
     if (!modal || !btnOpen) return;
-    btnOpen.addEventListener('click', () => { modal.hidden = false; });
+    btnOpen.addEventListener('click', () => {
+      modal.hidden = false;
+      renderAuthUI();
+    });
     if (btnClose) btnClose.addEventListener('click', () => { modal.hidden = true; });
     modal.addEventListener('click', (e) => { if (e.target === modal) modal.hidden = true; });
-    /* 登录成功后自动关闭弹窗 */
-    const observer = new MutationObserver(() => {
-      if (currentUser && !modal.hidden) setTimeout(() => { modal.hidden = true; }, 1200);
-    });
-    const authDiv = $('#cloudAuth');
-    if (authDiv) observer.observe(authDiv, { childList: true, subtree: true });
   }
 
   /* ---- 导出 ---- */
