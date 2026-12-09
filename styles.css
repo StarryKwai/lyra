@@ -132,8 +132,19 @@ body.focus .layout { grid-template-columns: 0 0 minmax(0, 1fr) 0; }
 /* 两栏都能收：变量置 0 + 整栏不渲染 */
 body.shut-proj { --col-proj: 0px; }
 body.shut-work { --col-work: 0px; }
+body.shut-rail { --col-rail: 0px; }
 body.shut-proj .rail.projects,
 body.shut-work .rail.works { display: none; }
+body.shut-rail .rail.right {
+  opacity: 0; pointer-events: none;
+  transform: translateX(12px);
+}
+.layout {
+  transition: grid-template-columns .35s cubic-bezier(.4,0,.2,1);
+}
+.rail.right {
+  transition: opacity .3s, transform .35s cubic-bezier(.4,0,.2,1);
+}
 
 /* 收起后的把手：钉在页面左缘，像抽屉的拉手。
    原先长在顶栏里，会跟站内入口（作品 / 写作台）抢那一行 —— 挪到下面来。 */

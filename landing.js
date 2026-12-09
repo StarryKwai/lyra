@@ -142,9 +142,8 @@ let _chipDragCleanup = null;
 function initChipDrag() {
   const nav = $('#worksFilter');
   if (!nav) return;
-  /* 清理上一轮的全局监听 */
   if (_chipDragCleanup) _chipDragCleanup();
-  let dragEl = null, startX = 0, pressTimer = null, dragging = false;
+  let dragEl = null, startX = 0, pressTimer = null, dragging = false, moveArmed = false;
 
   const getChips = () => [...nav.querySelectorAll('.chip')];
 
@@ -152,38 +151,40 @@ function initChipDrag() {
     if (chip.dataset.key === 'all' || chip.dataset.key === '__loose') return;
     const x = e.touches ? e.touches[0].clientX : e.clientX;
     startX = x;
+    moveArmed = false;
     clearTimeout(pressTimer);
     pressTimer = setTimeout(() => {
       dragging = true;
       dragEl = chip;
       chip.classList.add('dragging');
       if (navigator.vibrate) navigator.vibrate(30);
-    }, 400);
+    }, 500);
   }
 
   function onMove(e) {
-    if (!dragging || !dragEl) {
-      clearTimeout(pressTimer);
+    const x = e.touches ? e.touches[0].clientX : e.clientX;
+    const dx = Math.abs(x - startX);
+    if (!dragging) {
+      /* 滑动超过 10px → 是滚动手势，取消长按计时器 */
+      if (dx > 10) clearTimeout(pressTimer);
       return;
     }
     e.preventDefault();
-    const x = e.touches ? e.touches[0].clientX : e.clientX;
-    const dx = x - startX;
-    dragEl.style.transform = `translateX(${dx}px) scale(1.08)`;
+    const delta = x - startX;
+    dragEl.style.transform = `translateX(${delta}px) scale(1.08)`;
     dragEl.style.zIndex = '10';
 
-    /* 碰到邻居就交换位置 */
     const chips = getChips().filter((c) => c !== dragEl && c.dataset.key !== 'all' && c.dataset.key !== '__loose');
     for (const other of chips) {
       const rect = other.getBoundingClientRect();
       const mid = rect.left + rect.width / 2;
-      if (dx > 0 && x > mid && dragEl.compareDocumentPosition(other) & Node.DOCUMENT_POSITION_FOLLOWING) {
+      if (delta > 0 && x > mid && dragEl.compareDocumentPosition(other) & Node.DOCUMENT_POSITION_FOLLOWING) {
         other.parentNode.insertBefore(other, dragEl);
         startX = x;
         dragEl.style.transform = 'scale(1.08)';
         break;
       }
-      if (dx < 0 && x < mid && dragEl.compareDocumentPosition(other) & Node.DOCUMENT_POSITION_PRECEDING) {
+      if (delta < 0 && x < mid && dragEl.compareDocumentPosition(other) & Node.DOCUMENT_POSITION_PRECEDING) {
         other.parentNode.insertBefore(dragEl, other);
         startX = x;
         dragEl.style.transform = 'scale(1.08)';

@@ -2099,7 +2099,7 @@ async function renderSnaps() {
     li.appendChild(btn);
     ul.appendChild(li);
   });
-  if (!all.length) ul.innerHTML = '<li><span>暂无快照</span></li>';
+  if (!all.length) ul.innerHTML = '<li><span>暂无备份</span></li>';
 }
 
 async function restoreSnap(s) {
@@ -2600,7 +2600,7 @@ const COMMANDS = [
   { name: '导出全量 ZIP（md + json）', hint: '.zip', run: exportZip },
   { name: '导出全量 JSON 备份', run: exportAll },
   { name: '打印 / 存为 PDF', hint: 'Ctrl+P', run: () => { setView('book'); setTimeout(() => window.print(), 120); } },
-  { name: '立即快照', run: () => makeSnapshot('manual') },
+  { name: '存一版', run: () => makeSnapshot('manual') },
   { name: '专注模式', hint: 'Ctrl+.', run: toggleFocus },
   { name: '全屏模式', hint: 'F11', run: toggleFull },
   { name: '加粗', hint: 'Ctrl+B', run: () => applyInline('bold') },
@@ -2751,7 +2751,13 @@ function initDrawers() {
   }
   if ($('#btnPanels')) {
     $('#btnPanels').addEventListener('click', () => {
-      setDrawer(document.body.classList.contains('drawer-rail') ? '' : 'rail');
+      /* 桌面：切换右栏显隐（shut-rail）；窄屏：抽屉模式 */
+      if (window.innerWidth > 1024) {
+        document.body.classList.toggle('shut-rail');
+        $('#btnPanels').classList.toggle('on', !document.body.classList.contains('shut-rail'));
+      } else {
+        setDrawer(document.body.classList.contains('drawer-rail') ? '' : 'rail');
+      }
     });
   }
   if ($('#btnCloseRail')) $('#btnCloseRail').addEventListener('click', closeDrawers);
@@ -3389,7 +3395,7 @@ function bind() {
         '  Ctrl+K         命令面板',
         '  Ctrl+. / Esc   专注模式',
         '  F11            全屏模式（隐藏浏览器栏；不再自动开专注）',
-        '  Ctrl+Shift+S   立即快照',
+        '  Ctrl+Shift+S   存一版',
         '  Ctrl+N         新建作品',
         '  Ctrl+P         打印 / 存为 PDF',
       ].join('\n')

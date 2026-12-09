@@ -288,6 +288,7 @@ a { color: inherit; text-decoration: none; }
   padding: 18px 0 24px;
   overflow-x: auto; scrollbar-width: none;
   -ms-overflow-style: none;
+  touch-action: pan-x;
   -webkit-mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 18px), rgba(0,0,0,0) 100%);
           mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 18px), rgba(0,0,0,0) 100%);
 }
