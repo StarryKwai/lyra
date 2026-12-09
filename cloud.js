@@ -255,6 +255,23 @@
     }
   }
 
+  /* ---- 顶栏登录按钮 → 打开登录弹窗 ---- */
+  function initLoginModal() {
+    const modal = $('#loginModal');
+    const btnOpen = $('#btnOpenLogin');
+    const btnClose = $('#btnCloseLogin');
+    if (!modal || !btnOpen) return;
+    btnOpen.addEventListener('click', () => { modal.hidden = false; });
+    if (btnClose) btnClose.addEventListener('click', () => { modal.hidden = true; });
+    modal.addEventListener('click', (e) => { if (e.target === modal) modal.hidden = true; });
+    /* 登录成功后自动关闭弹窗 */
+    const observer = new MutationObserver(() => {
+      if (currentUser && !modal.hidden) setTimeout(() => { modal.hidden = true; }, 1200);
+    });
+    const authDiv = $('#cloudAuth');
+    if (authDiv) observer.observe(authDiv, { childList: true, subtree: true });
+  }
+
   /* ---- 导出 ---- */
   window.LyraCloud = {
     init, signIn, signUp, signOut, backupToCloud, restoreFromCloud,
@@ -263,8 +280,8 @@
 
   /* 自动初始化 */
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', init);
+    document.addEventListener('DOMContentLoaded', () => { init(); initLoginModal(); });
   } else {
-    init();
+    init(); initLoginModal();
   }
 })();

@@ -60,6 +60,7 @@ try { var t = (JSON.parse(localStorage.getItem('lyra/ui') || '{}') || {}).theme;
     </button>
     <a class="sn-link" href="guide.html">使用说明</a>
     <a class="sn-link sn-repo" href="read.html?bind=1" data-save-first>仓库</a>
+    <button class="sn-link sn-login-btn" id="btnOpenLogin" title="云账号登录">登录</button>
   </div>
 </header>
 
@@ -390,6 +391,16 @@ try { var t = (JSON.parse(localStorage.getItem('lyra/ui') || '{}') || {}).theme;
       <button class="sbtn ghostly" id="askNo">取消</button>
       <button class="sbtn" id="askYes">确定</button>
     </div>
+  </div>
+</div>
+
+<!-- 云账号登录弹窗：顶栏「登录」按钮直接唤起 -->
+<div class="login-modal" id="loginModal" hidden>
+  <div class="login-box">
+    <button class="login-close" id="btnCloseLogin" aria-label="关闭">×</button>
+    <h3>☁️ 云账号</h3>
+    <p class="login-desc">登录后可云端备份，换设备一键恢复。<br>不登录照常写作，本地数据不受影响。</p>
+    <div id="cloudAuth"></div>
   </div>
 </div>
 
