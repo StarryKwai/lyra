@@ -451,3 +451,30 @@ kbd {
 .sync-dual .sync-close-x {
   position: absolute; top: 12px; right: 12px;
 }
+
+/* 关闭按钮修复：确保可点击，不被 tabs 覆盖 */
+.sync-dual .sync-close-x {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 30;
+  width: 30px;
+  height: 30px;
+  pointer-events: auto;
+}
+.sync-tabs {
+  position: relative;
+  z-index: 1;
+}
+
+/* 顶栏「使用说明」与「同步」间距，避免移动端误触 */
+.nav-side .sn-link + .sn-link,
+.bar-side .sn-link + .sn-link,
+.nav-side .sn-link + .sn-login-btn,
+.bar-side .sn-link + .sn-login-btn {
+  margin-left: 4px;
+}
+.sn-login-btn {
+  white-space: nowrap;
+  flex: 0 0 auto;
+}
