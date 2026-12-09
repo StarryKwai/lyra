@@ -422,3 +422,32 @@ kbd {
 .sync-hint {
   margin-bottom: 4px;
 }
+
+/* ---------- 同步弹窗：标签页二选一 ---------- */
+.sync-dual {
+  flex-direction: column;
+  width: 420px;
+  max-width: calc(100vw - 24px);
+}
+.sync-tabs {
+  display: flex; gap: 4px;
+  padding: 10px 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+.sync-tab {
+  flex: 1; padding: 8px 0; border: 0; background: transparent;
+  font-family: var(--sans); font-size: 12.5px; color: var(--muted);
+  cursor: pointer; border-bottom: 2px solid transparent;
+  transition: all .18s; letter-spacing: .02em;
+}
+.sync-tab.active {
+  color: var(--ink); border-bottom-color: var(--accent, #7B8CFF);
+  font-weight: 500;
+}
+.sync-dual .sync-col {
+  border-left: 0 !important;
+  padding: 20px 22px 22px;
+}
+.sync-dual .sync-close-x {
+  position: absolute; top: 12px; right: 12px;
+}

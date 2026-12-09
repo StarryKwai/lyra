@@ -212,19 +212,22 @@
       const groups = await getAll(db, 'groups');
       db.close();
 
-      const coll = app.database().collection('lyra_backup');
+      const rdb = app.rdb();
+      const table = 'lyra_backup';
 
-      /* 用单条文档存整库快照，简单可靠 */
+      /* 单行快照：整库 JSON 存一行，按 uid 区分 */
       const snapshot = {
         uid,
         groups: groups.map((g) => ({ id: g.id, name: g.name, order: g.order, createdAt: g.createdAt })),
         works: works.map((w) => ({ id: w.id, slug: w.slug, title: w.title, author: w.author, groupId: w.groupId, sample: w.sample, createdAt: w.createdAt, updatedAt: w.updatedAt })),
         blocks: blocks.map((b) => ({ id: b.id, workId: b.workId, type: b.type, md: b.md, order: b.order, tags: b.tags, status: b.status, createdAt: b.createdAt, updatedAt: b.updatedAt })),
-        updatedAt: Date.now(),
+        updated_at: new Date().toISOString(),
       };
 
-      await coll.where({ uid }).remove().catch(() => {});
-      await coll.add(snapshot);
+      /* 先删旧的，再插入（upsert） */
+      await rdb.from(table).delete().eq('uid', uid);
+      const { error } = await rdb.from(table).insert(snapshot);
+      if (error) throw new Error(error.message || '备份写入失败');
 
       return { works: works.length, blocks: blocks.length, groups: groups.length };
     } catch (e) {
@@ -237,9 +240,10 @@
   async function restoreFromCloud() {
     if (!currentUser) throw new Error('请先登录');
     const uid = currentUser.uid || currentUser.id;
-    const coll = app.database().collection('lyra_backup');
-    const res = await coll.where({ uid }).get();
-    const snapshot = res.data && res.data[0];
+    const rdb = app.rdb();
+    const { data, error } = await rdb.from('lyra_backup').select('*').eq('uid', uid).order('updated_at', { ascending: false }).limit(1);
+    if (error) throw new Error(error.message || '恢复读取失败');
+    const snapshot = data && data[0];
     if (!snapshot) throw new Error('云端没有备份数据');
 
     const db = await readLocalDB();
@@ -505,6 +509,40 @@
     }
   }
 
+  /* ---- 标签页切换 + 仓库信息回显 ---- */
+  function initSyncTabs() {
+    document.querySelectorAll('[data-sync-tab]').forEach((tab) => {
+      tab.addEventListener('click', () => {
+        const target = tab.dataset.syncTab;
+        document.querySelectorAll('[data-sync-tab]').forEach((t) => t.classList.toggle('active', t === tab));
+        document.querySelectorAll('[data-sync-panel]').forEach((p) => {
+          p.hidden = p.dataset.syncPanel !== target;
+        });
+      });
+    });
+  }
+
+  function refreshGithubBound() {
+    const bound = $('#githubBound');
+    if (!bound) return;
+    try {
+      const cfg = JSON.parse(localStorage.getItem('lyra/github') || '{}');
+      if (cfg.repo) {
+        bound.hidden = false;
+        const name = $('#githubRepoName');
+        const path = $('#githubRepoPath');
+        if (name) name.textContent = cfg.repo;
+        if (path) path.textContent = (cfg.branch || '默认分支') + (cfg.path ? ' / ' + cfg.path : '');
+        const unbind = $('#btnUnbind');
+        if (unbind) unbind.hidden = false;
+      } else {
+        bound.hidden = true;
+        const unbind = $('#btnUnbind');
+        if (unbind) unbind.hidden = true;
+      }
+    } catch (e) {}
+  }
+
   /* ---- 顶栏「同步」按钮 → 打开同步弹窗 ---- */
   function initLoginModal() {
     try {
@@ -516,11 +554,7 @@
           e.stopPropagation();
           if (syncModal) {
             syncModal.hidden = false;
-            try {
-              const cfg = JSON.parse(localStorage.getItem('lyra/github') || '{}');
-              const unbind = $('#btnUnbind');
-              if (unbind) unbind.hidden = !cfg.repo;
-            } catch {}
+            refreshGithubBound();
           }
           renderAuthUI();
         });
@@ -540,11 +574,13 @@
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', () => {
       bindSyncClose();
+      initSyncTabs();
       initLoginModal();
       init().catch((e) => console.warn('CloudBase SDK 加载失败:', e));
     });
   } else {
     bindSyncClose();
+    initSyncTabs();
     initLoginModal();
     init().catch((e) => console.warn('CloudBase SDK 加载失败:', e));
   }
