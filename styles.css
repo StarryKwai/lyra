@@ -1409,3 +1409,15 @@ body.fullscreen #btnFull { color: var(--muted); background: var(--line-soft); bo
   }
   .cloud-code-input { font-size: 15px !important; }
 }
+
+/* 弹窗高度自适应 + 底部安全边距，避免内容溢出卡片 */
+.sync-dual {
+  max-height: calc(100vh - 40px);
+  height: auto;
+}
+.sync-col {
+  padding-bottom: 24px;
+}
+.sync-hint {
+  margin-bottom: 4px;
+}

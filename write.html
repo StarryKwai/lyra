@@ -364,7 +364,7 @@ try { var t = (JSON.parse(localStorage.getItem('lyra/ui') || '{}') || {}).theme;
       <p class="sync-hint">令牌只存本机 localStorage，不发往别处。<br>公开仓库只填仓库名即可拉取，不需要令牌。</p>
     </div>
 
-    <!-- 右栏：Supabase 云账号 -->
+    <!-- 右栏：腾讯云 CloudBase 云账号 -->
     <div class="sync-col">
       <div class="sync-col-head">
         <span class="sync-col-icon">☁️</span>
@@ -372,7 +372,7 @@ try { var t = (JSON.parse(localStorage.getItem('lyra/ui') || '{}') || {}).theme;
       </div>
       <p class="sync-col-desc">登录后一键备份到云端，换设备一键恢复。本地优先不变——不登录照常写作。</p>
       <div id="cloudAuth"></div>
-      <p class="sync-hint">数据存 Supabase 云端（PostgreSQL），每条只对你可见。<br>本地 IndexedDB 仍是主存储，云端只是多一层保险。</p>
+      <p class="sync-hint">数据存腾讯云 CloudBase，每条只对你可见。<br>本地 IndexedDB 仍是主存储，云端只是多一层保险。</p>
     </div>
   </div>
     <button class="sync-close-x" data-sync-close aria-label="关闭">×</button>

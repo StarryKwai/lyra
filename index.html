@@ -137,7 +137,7 @@ try { var t = (JSON.parse(localStorage.getItem('lyra/ui') || '{}') || {}).theme;
       <button class="sbtn danger-link subtle" id="btnClearCache">清除本地缓存</button>
       <p class="sync-hint">令牌只存本机 localStorage，不发往别处。</p>
     </div>
-    <!-- 右栏：Supabase 云账号 -->
+    <!-- 右栏：腾讯云 CloudBase 云账号 -->
     <div class="sync-col">
       <div class="sync-col-head">
         <span class="sync-col-icon">☁️</span>
@@ -145,7 +145,7 @@ try { var t = (JSON.parse(localStorage.getItem('lyra/ui') || '{}') || {}).theme;
       </div>
       <p class="sync-col-desc">登录后一键备份到云端，换设备一键恢复。</p>
       <div id="cloudAuth"></div>
-      <p class="sync-hint">数据存 Supabase 云端，每条只对你可见。<br>本地 IndexedDB 仍是主存储。</p>
+      <p class="sync-hint">数据存腾讯云 CloudBase，每条只对你可见。<br>本地 IndexedDB 仍是主存储。</p>
     </div>
     <button class="sync-close-x" data-sync-close aria-label="关闭">×</button>
   </div>
