@@ -369,26 +369,28 @@ function totalWords() {
 
 /* ---------- seed ---------- */
 
-const SEED = [
-  { type: 'h1', md: '一、进山' },
-  { type: 'p', md: '清早从镇上出发时，雾还没散。班车在山路上摇，玻璃上一层水汽，手指一抹，外面的杉树就绿得发亮。' },
-  { type: 'p', md: '我在半途下了车。司机探出头来问：就到这里？我说是，**就到这里**。' },
-  { type: 'hr', md: '' },
-  { type: 'h1', md: '二、溪边' },
-  { type: 'h2', md: '溪声' },
-  { type: 'p', md: '溪水是从更高处下来的，声音先于人到。石头被磨得很圆，像谁在这里反复练习一件事，练了几百年。' },
-  { type: 'quote', md: '山中方七日，世上已千年。' },
-  { type: 'p', md: '我坐了半个下午，什么也没做。这在城里是要解释的，在山里不用。' },
-  { type: 'note', md: '※ 待改：这一段结尾太顺了，想留一个不圆满的句子。' },
-];
+/* 引导稿内容在 seedIfEmpty 里直接内联，不再用独立常量 */
 
 async function seedIfEmpty() {
   const flag = await dbGet('meta', 'seeded');
   if (flag) return;
   await dbPut('meta', { key: 'seeded', at: now() });
   if (state.works.length) return;
-  const w = { id: uid(), slug: 'shan-zhong-yi-ri', title: '山中一日', author: '', createdAt: now(), updatedAt: now(), sample: true };
-  const blocks = SEED.map((s) => ({ ...mkBlock(s.md, s.type), workId: w.id }));
+  /* 引导稿：第一次写作前的说明，永远置顶 */
+  const w = { id: uid(), slug: 'first-guide', title: '第一次写作前，可以看看这个。', author: '', createdAt: now(), updatedAt: now(), sample: true, pinned: true };
+  const blocks = [
+    { type: 'h1', md: '欢迎来到 Lyra' },
+    { type: 'p', md: '这是一个安静的写作空间。没有广告，没有推荐，只有你和你的文字。' },
+    { type: 'p', md: '**怎么开始写？** 点左栏「新建作品」，就是一张白纸。每按一次回车，新的一段就出现了。' },
+    { type: 'quote', md: '写作不是要写得好，而是要开始写。' },
+    { type: 'h1', md: '这些功能你可能用得到' },
+    { type: 'p', md: '**排版**：右侧面板可以调字体、字号、行距、缩进——怎么舒服怎么来。' },
+    { type: 'p', md: '**保存**：不用手动保存，停手半秒就自动存好了。关掉浏览器也不丢。' },
+    { type: 'p', md: '**导出**：顶栏「导出」可以下载 Markdown 文件，或者整个文库的 ZIP 备份。' },
+    { type: 'p', md: '**同步**：点右上角「同步」，可以绑定 GitHub 仓库或者登录云账号，换设备也能接着写。' },
+    { type: 'hr', md: '' },
+    { type: 'note', md: '※ 这篇是引导稿，读完可以删掉。删掉后不会再出现。' },
+  ].map((s) => ({ ...mkBlock(s.md, s.type), workId: w.id }));
   blocks.forEach((b, i) => (b.order = i));
   for (const b of blocks) await dbPut('blocks', b);
   await dbPut('works', w);
@@ -401,9 +403,10 @@ async function seedIfEmpty() {
 async function markSample() {
   if (await dbGet('meta', 'sampleTagged')) return;
   await dbPut('meta', { key: 'sampleTagged', at: now() });
-  const w = state.works.find((x) => x.slug === 'shan-zhong-yi-ri' && !x.sample);
+  const w = state.works.find((x) => (x.slug === 'first-guide' || x.slug === 'shan-zhong-yi-ri') && !x.sample);
   if (!w) return;
   w.sample = true;
+  w.pinned = true;
   await dbPut('works', w);
 }
 
@@ -1588,11 +1591,16 @@ function renderWorkList() {
     return;
   }
 
-  const list = pickWorks(state.pick);
+  const list = pickWorks(state.pick).sort((a, b) => {
+    /* 置顶稿永远排最前 */
+    if (a.pinned && !b.pinned) return -1;
+    if (!a.pinned && b.pinned) return 1;
+    return (b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0);
+  });
   if ($('#currCount')) $('#currCount').textContent = list.length || '';
   list.forEach((w) => ul.appendChild(workItem(w)));
   if (!list.length) {
-    ul.appendChild(emptyLi(state.pick === 'all' ? '还没有作品，点上方 ＋ 开始' : '这个项目还没有作品'));
+    ul.appendChild(emptyLi(state.pick === 'all' ? '还没有作品，点上方 ＋ 开始写' : '这个项目还没有作品'));
   }
 }
 
@@ -1624,7 +1632,7 @@ function workItem(w) {
   if (w.sample) {
     const tag = document.createElement('span');
     tag.className = 'w-tag';
-    tag.textContent = '示例';
+    tag.textContent = w.pinned ? '引导' : '示例';
     li.insertBefore(tag, li.querySelector('.w-count'));
   }
   if (isRemote) {
@@ -2811,25 +2819,7 @@ async function newWork(groupId) {
   const w = { id: uid(), slug: 'work-' + uid().slice(-4), title: '无题', author: '', createdAt: now(), updatedAt: now() };
   if (groupId) w.groupId = groupId;
   await dbPut('works', w);
-  /* 自带模板：示例内容 + 注释提示，照着改就行 */
-  const nowTs = now();
-  const mk = (type, md, order) => ({
-    id: uid(), workId: w.id, type, md, order, tags: [], status: 'draft', createdAt: nowTs, updatedAt: nowTs,
-  });
-  const tpl = [
-    mk('h1', '标题写在这里', 0),
-    mk('note', '※ 提示：标题简洁有力，一到十二字最好。改完标题记得改正文内容。', 1),
-    mk('p', '这里是正文开头。清早从镇上出发时，雾还没散——用这样的细节把读者带进你的文字里。', 2),
-    mk('p', '继续写下去。每按一次回车就是新的一段，边写边自动保存。', 3),
-    mk('quote', '也可以引用一段话——别人的文字、电影台词、或者自己以前写过的句子。', 4),
-    mk('hr', '', 5),
-    mk('h2', '新的一节', 6),
-    mk('note', '※ 分隔线（---）把文章分成不同的场次。标题（## / ###）让结构清晰。', 7),
-    mk('p', '在这一节里写下去。写完之后，右上角「导出」可以存为 Markdown 文件。', 8),
-    mk('note', '※ 导出格式包含 front matter（标题/作者/日期/分类/标签），可直接导入 Hexo、Hugo 等博客系统。', 9),
-    mk('p', '写作小技巧：\n**加粗** 强调重点。\n*斜体* 表示语气。\n`代码` 标记专有名词。', 10),
-  ];
-  for (const b of tpl) await dbPut('blocks', b);
+  /* 空白白板：不带任何模板，直接开写 */
   await loadWorks();
   state.pick = groupId || 'all';
   await openWork(w.id);
