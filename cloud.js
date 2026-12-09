@@ -306,11 +306,11 @@
 
           <!-- 验证码登录区 -->
           <div class="cloud-panel" data-panel="code" hidden>
-            <button class="sbtn" data-action="send-code">发送验证码</button>
-            <div class="cloud-code-row" hidden>
-              <input type="text" placeholder="输入 6 位验证码" maxlength="6" inputmode="numeric" class="cloud-code-input">
-              <button class="sbtn primary" data-action="code-confirm">登录</button>
+            <div class="cloud-code-row">
+              <input type="text" placeholder="6 位验证码" maxlength="6" inputmode="numeric" class="cloud-code-input">
+              <button class="sbtn" data-action="send-code">获取验证码</button>
             </div>
+            <button class="sbtn primary" data-action="code-confirm" hidden>登录</button>
           </div>
 
           <div class="cloud-status"></div>
@@ -355,16 +355,14 @@
         try {
           signUpRes = await signUp(email, pw);
           s.textContent = '验证码已发送到邮箱，请查收后输入。';
-          /* 切到验证码面板显示输入框 */
+          /* 切到验证码面板 */
           el.querySelector('[data-panel="code"]').hidden = false;
           el.querySelector('.cloud-tab[data-tab="code"]').classList.add('active');
           el.querySelector('.cloud-tab[data-tab="password"]').classList.remove('active');
           el.querySelector('[data-panel="password"]').hidden = true;
-          const codeRow = el.querySelector('.cloud-code-row');
-          codeRow.hidden = false;
-          /* 复用验证码确认逻辑，但走注册流程 */
-          const confirmBtn = codeRow.querySelector('[data-action="code-confirm"]');
-          confirmBtn.dataset.mode = 'signup';
+          /* 显示登录按钮，切换为注册模式 */
+          el.querySelector('[data-action="code-confirm"]').hidden = false;
+          el.querySelector('[data-action="code-confirm"]').dataset.mode = 'signup';
         } catch (e) { s.textContent = friendlyError(e); }
       });
 
@@ -378,8 +376,8 @@
           verificationInfo = await sendEmailCode(email);
           signUpRes = null;
           s.textContent = '验证码已发送，请查收邮件。';
-          el.querySelector('.cloud-code-row').hidden = false;
-          el.querySelector('.cloud-code-row [data-action="code-confirm"]').dataset.mode = 'signin';
+          el.querySelector('[data-action="code-confirm"]').hidden = false;
+          el.querySelector('[data-action="code-confirm"]').dataset.mode = 'signin';
         } catch (e) { s.textContent = friendlyError(e); }
       });
 
@@ -389,7 +387,7 @@
         const email = el.querySelector('.cloud-email-input').value.trim();
         const code = el.querySelector('.cloud-code-input').value.trim();
         if (!code || code.length !== 6) { s.textContent = '请输入 6 位验证码'; return; }
-        const mode = el.querySelector('.cloud-code-row [data-action="code-confirm"]').dataset.mode;
+        const mode = el.querySelector('[data-action="code-confirm"]').dataset.mode;
         s.textContent = '验证中…';
         try {
           if (mode === 'signup' && signUpRes) {

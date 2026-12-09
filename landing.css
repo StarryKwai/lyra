@@ -784,3 +784,17 @@ a { color: inherit; text-decoration: none; }
   box-sizing: border-box;
 }
 .cloud-nick-input:focus { border-color: var(--accent); }
+
+/* 验证码登录：输入框 + 获取按钮一行，登录按钮独立全宽 */
+.cloud-panel[data-panel="code"] .cloud-code-row {
+  display: flex; gap: 8px; align-items: center;
+}
+.cloud-panel[data-panel="code"] .cloud-code-row .cloud-code-input {
+  flex: 1; min-width: 0;
+}
+.cloud-panel[data-panel="code"] .cloud-code-row .sbtn {
+  flex: 0 0 auto; white-space: nowrap; padding: 6px 12px;
+}
+.cloud-panel[data-panel="code"] > .sbtn.primary {
+  width: 100%;
+}
