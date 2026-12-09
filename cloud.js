@@ -15,8 +15,20 @@
     if (msg.includes('Invalid login credentials')) return '邮箱或密码错误';
     if (msg.includes('Email not confirmed')) return '邮箱未验证，请查收验证邮件';
     if (msg.includes('already registered')) return '该邮箱已注册，请直接登录';
-    if (msg.includes('Password should be')) return '密码至少 6 位';
+    if (msg.includes('Password should be')) return '密码不符合要求';
     return msg;
+  }
+
+  /* 密码强度：至少 6 位 + 至少 3 种字符（小写/大写/数字/符号） */
+  function checkPassword(pw) {
+    if (pw.length < 6) return '密码至少 6 位';
+    let types = 0;
+    if (/[a-z]/.test(pw)) types++;
+    if (/[A-Z]/.test(pw)) types++;
+    if (/[0-9]/.test(pw)) types++;
+    if (/[^a-zA-Z0-9]/.test(pw)) types++;
+    if (types < 3) return '密码需包含至少 3 种字符（小写字母 / 大写字母 / 数字 / 符号）';
+    return null;
   }
 
   let supa = null;
@@ -241,7 +253,7 @@
       el.innerHTML = `
         <div class="cloud-auth-form">
           <input type="email" placeholder="邮箱" spellcheck="false" class="cloud-email-input">
-          <input type="password" placeholder="密码（至少 6 位）" class="cloud-pass-input">
+          <input type="password" placeholder="密码（至少 6 位，含 3 种字符）" class="cloud-pass-input">
           <div class="cloud-btns">
             <button class="sbtn" data-action="signin">登录</button>
             <button class="sbtn ghostly" data-action="signup">注册</button>
@@ -257,8 +269,11 @@
       });
       el.querySelector('[data-action="signup"]').addEventListener('click', async () => {
         const s = el.querySelector('.cloud-status');
+        const pw = el.querySelector('.cloud-pass-input').value;
+        const pwErr = checkPassword(pw);
+        if (pwErr) { s.textContent = '❌ ' + pwErr; return; }
         try {
-          const r = await signUp(el.querySelector('.cloud-email-input').value.trim(), el.querySelector('.cloud-pass-input').value);
+          const r = await signUp(el.querySelector('.cloud-email-input').value.trim(), pw);
           s.textContent = (r.user && !r.session) ? '✅ 注册成功！请查收验证邮件后登录。' : '✅ 注册成功！';
         } catch (e) { s.textContent = '❌ ' + friendlyError(e); }
       });
