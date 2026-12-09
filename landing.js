@@ -255,14 +255,14 @@ function renderCards() {
     a.innerHTML = '<span class="wk-cat"></span><h3 class="wk-title"></h3>'
       + '<p class="wk-ex"></p><span class="wk-meta"></span><span class="wk-go">→</span>';
     a.style.setProperty('--cat-color', catColor(w));
+
+    a.querySelector('.wk-cat').textContent = groupName(w);
     if (w._remote) {
       const badge = document.createElement('span');
       badge.className = 'wk-badge';
       badge.textContent = '仓库';
-      a.querySelector('.wk-cat').after(badge);
+      a.querySelector('.wk-cat').appendChild(badge);
     }
-
-    a.querySelector('.wk-cat').textContent = groupName(w);
     a.querySelector('.wk-title').textContent = w.title || '无题';
     a.querySelector('.wk-ex').textContent = excerpt(blocks) || '（还没有正文）';
     a.querySelector('.wk-meta').textContent =

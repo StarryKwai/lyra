@@ -245,7 +245,7 @@ a { color: inherit; text-decoration: none; }
 /* 作品头 */
 .works-head {
   display: flex; align-items: baseline; gap: 14px;
-  padding: 26px 0 20px; border-bottom: 1px solid var(--line);
+  padding: 32px 0 22px; border-bottom: 1px solid var(--line);
   flex-wrap: wrap;
 }
 .works-title {
@@ -283,7 +283,7 @@ a { color: inherit; text-decoration: none; }
 /* 项目筛选：回到作品头下面，窄屏横向滑，右缘渐隐 */
 .works-filter {
   display: flex; align-items: center; gap: 18px;
-  padding: 14px 0 0;
+  padding: 18px 0 24px;
   overflow-x: auto; scrollbar-width: none;
   -ms-overflow-style: none;
   -webkit-mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 18px), rgba(0,0,0,0) 100%);
@@ -307,6 +307,8 @@ a { color: inherit; text-decoration: none; }
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(252px, 1fr));
   column-gap: 34px;
+  row-gap: 0;
+  padding-top: 8px;
 }
 
 .wk {
@@ -339,25 +341,24 @@ a { color: inherit; text-decoration: none; }
   color: var(--cat-color, var(--ink-faint));
   min-height: 1em;
   transition: color .3s;
+  display: flex; align-items: center; gap: 6px;
 }
 .wk-cat::before {
   content: '';
   display: inline-block;
   width: 5px; height: 5px; border-radius: 50%;
   background: var(--cat-color, var(--ink-faint));
-  margin-right: 6px;
-  vertical-align: 1px;
+  flex: 0 0 auto;
   opacity: .8;
 }
 .wk-badge {
   display: inline-block;
-  margin-left: 8px; padding: 1px 6px;
-  font-size: 9px; letter-spacing: .12em;
+  padding: 0 5px;
+  font-size: 9px; letter-spacing: .1em; line-height: 1.7;
   border: 1px solid var(--accent, #7B8CFF); border-radius: 3px;
   color: var(--accent, #7B8CFF);
-  opacity: .75; vertical-align: 1px;
+  opacity: .7; flex: 0 0 auto;
 }
-.wk-remote .wk-title { opacity: .88; }
 .wk-title {
   margin: 0; font-family: var(--serif);
   font-size: 19px; font-weight: 400; line-height: 1.5; letter-spacing: .04em;
