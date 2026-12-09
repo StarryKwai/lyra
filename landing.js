@@ -82,6 +82,26 @@ function sortedBlocks(workId) {
     .sort((a, b) => (a.order || 0) - (b.order || 0));
 }
 
+/* ---- 每个分类一个星座色，暗色下发光、浅色下淡染 ---- */
+const CAT_COLORS = [
+  '#7B8CFF', // 星蓝
+  '#E8758A', // 梅红
+  '#5BC5C5', // 湖青
+  '#E5A84B', // 琥珀
+  '#B07CE8', // 紫藤
+  '#6DBF8B', // 竹绿
+  '#E88B6A', // 落日
+  '#8BA8D0', // 月白
+  '#C07BC8', // 藤紫
+  '#C9A84C', // 秋叶
+];
+
+function catColor(w) {
+  if (!w.groupId) return '#5A6270'; // 未分类 → 石墨灰
+  const i = state.groups.findIndex((g) => g.id === w.groupId);
+  return CAT_COLORS[(i >= 0 ? i : 0) % CAT_COLORS.length];
+}
+
 function renderChips() {
   const nav = $('#worksFilter');
   if (!nav) return;
@@ -96,6 +116,14 @@ function renderChips() {
     b.className = 'chip' + (state.filter === key ? ' on' : '');
     b.type = 'button';
     b.textContent = label + (n ? ` ${n}` : '');
+    if (key === 'all') {
+      b.style.setProperty('--chip-color', '#7B8CFF');
+    } else if (key === '__loose') {
+      b.style.setProperty('--chip-color', '#5A6270');
+    } else {
+      const gi = state.groups.findIndex((g) => g.id === key);
+      b.style.setProperty('--chip-color', CAT_COLORS[(gi >= 0 ? gi : 0) % CAT_COLORS.length]);
+    }
     b.addEventListener('click', () => { state.filter = key; renderChips(); renderCards(); });
     nav.appendChild(b);
   };
@@ -142,6 +170,7 @@ function renderCards() {
     a.style.transitionDelay = Math.min(i * 45, 400) + 'ms';
     a.innerHTML = '<span class="wk-cat"></span><h3 class="wk-title"></h3>'
       + '<p class="wk-ex"></p><span class="wk-meta"></span><span class="wk-go">→</span>';
+    a.style.setProperty('--cat-color', catColor(w));
 
     a.querySelector('.wk-cat').textContent = groupName(w);
     a.querySelector('.wk-title').textContent = w.title || '无题';
