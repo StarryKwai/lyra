@@ -492,21 +492,18 @@
     });
   }
 
-  /* ---- 通用：关闭同步弹窗 ---- */
+  /* ---- 通用：关闭同步弹窗（事件委托，确保任何情况下都能关） ---- */
   function bindSyncClose() {
-    const syncModal = $('#syncModal');
-    document.querySelectorAll('[data-sync-close]').forEach((b) => {
-      b.addEventListener('click', (e) => {
+    document.addEventListener('click', (e) => {
+      const syncModal = $('#syncModal');
+      if (!syncModal || syncModal.hidden) return;
+      /* 点击关闭按钮，或点击遮罩空白处 → 关闭 */
+      const closeBtn = e.target.closest('[data-sync-close]');
+      if (closeBtn || e.target === syncModal) {
         e.preventDefault();
-        e.stopPropagation();
-        if (syncModal) syncModal.hidden = true;
-      });
+        syncModal.hidden = true;
+      }
     });
-    if (syncModal) {
-      syncModal.addEventListener('click', (e) => {
-        if (e.target === syncModal) syncModal.hidden = true;
-      });
-    }
   }
 
   /* ---- 标签页切换 + 仓库信息回显 ---- */

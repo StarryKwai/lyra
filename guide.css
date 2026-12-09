@@ -473,3 +473,19 @@ kbd {
   white-space: nowrap;
   flex: 0 0 auto;
 }
+
+/* 移动端顶栏：使用说明与同步彻底分开，防止误触 */
+@media (max-width: 560px) {
+  .nav-side, .bar-side {
+    gap: 12px;
+  }
+  .nav-side .sn-link + .sn-login-btn,
+  .bar-side .sn-link + .sn-login-btn {
+    margin-left: 10px;
+    padding-left: 10px;
+    border-left: 1px solid var(--line, rgba(0,0,0,.12));
+  }
+  .sn-login-btn {
+    padding: 6px 0;
+  }
+}
