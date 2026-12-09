@@ -86,38 +86,71 @@
     }
   }
 
-  /* ---- 自动云备份：本地保存后防抖静默上传 ---- */
+  /* ---- 自动云备份：类 Word 365 静默自动保存 ---- */
   let autoBackupTimer = null;
   let autoBackupRunning = false;
+  let lastSyncAt = 0;
 
   function initAutoBackup() {
+    /* 页面加载时恢复上次同步时间 */
+    const saved = Number(localStorage.getItem('lyra/last-sync') || 0);
+    if (saved) lastSyncAt = saved;
+
     window.addEventListener('lyra:saved', () => {
       /* 未登录不备份 */
       if (!currentUser) return;
       /* 用户在设置里关掉了自动备份就不做 */
       if (localStorage.getItem('lyra/auto-backup') === 'off') return;
       clearTimeout(autoBackupTimer);
-      /* 停手 3 秒后自动备份一次（防抖） */
-      autoBackupTimer = setTimeout(async () => {
-        if (autoBackupRunning) return;
-        autoBackupRunning = true;
-        try {
-          await backupToCloud();
-          autoBackupDone();
-        } catch (e) {
-          console.warn('自动云备份失败:', e);
-        } finally {
-          autoBackupRunning = false;
-        }
-      }, 3000);
+      /* 停手 1.5 秒后自动备份（像 Word 那样几乎无感） */
+      autoBackupTimer = setTimeout(runAutoBackup, 1500);
+    });
+
+    /* 网络恢复时补一次同步 */
+    window.addEventListener('online', () => {
+      if (currentUser && localStorage.getItem('lyra/auto-backup') !== 'off') {
+        clearTimeout(autoBackupTimer);
+        autoBackupTimer = setTimeout(runAutoBackup, 800);
+      }
     });
   }
 
-  /* 自动备份完成：静默更新保存状态（复用顶栏保存状态，不打扰） */
-  function autoBackupDone() {
+  async function runAutoBackup() {
+    if (autoBackupRunning || !currentUser) return;
+    autoBackupRunning = true;
+    setSyncState('syncing');
+    try {
+      await backupToCloud();
+      lastSyncAt = Date.now();
+      localStorage.setItem('lyra/last-sync', String(lastSyncAt));
+      setSyncState('synced');
+    } catch (e) {
+      console.warn('自动云备份失败:', e);
+      setSyncState('error', e);
+    } finally {
+      autoBackupRunning = false;
+    }
+  }
+
+  /* 同步状态展示：复用顶栏保存状态药丸 */
+  function setSyncState(kind, err) {
     const el = $('#saveState');
-    if (el && el.dataset && el.dataset.kind === 'saved') {
-      el.textContent = '已保存 · 已同步云端';
+    if (!el) return;
+    if (kind === 'syncing') {
+      el.textContent = '正在同步…';
+      el.classList.add('busy');
+      el.dataset.kind = 'busy';
+      return;
+    }
+    el.classList.remove('busy');
+    if (kind === 'synced') {
+      el.dataset.kind = 'saved';
+      el.textContent = '已同步 · ' + new Date(lastSyncAt).toTimeString().slice(0, 5);
+    }
+    if (kind === 'error') {
+      el.dataset.kind = 'fail';
+      el.textContent = '未同步 · 网络恢复后重试';
+      el.title = friendlyError(err);
     }
   }
 
@@ -215,18 +248,17 @@
       const rdb = app.rdb();
       const table = 'lyra_backup';
 
-      /* 单行快照：整库 JSON 存一行，按 uid 区分 */
+      /* 整库快照 */
       const snapshot = {
-        uid,
         groups: groups.map((g) => ({ id: g.id, name: g.name, order: g.order, createdAt: g.createdAt })),
         works: works.map((w) => ({ id: w.id, slug: w.slug, title: w.title, author: w.author, groupId: w.groupId, sample: w.sample, createdAt: w.createdAt, updatedAt: w.updatedAt })),
         blocks: blocks.map((b) => ({ id: b.id, workId: b.workId, type: b.type, md: b.md, order: b.order, tags: b.tags, status: b.status, createdAt: b.createdAt, updatedAt: b.updatedAt })),
-        updated_at: new Date().toISOString(),
       };
 
-      /* 先删旧的，再插入（upsert） */
-      await rdb.from(table).delete().eq('uid', uid);
-      const { error } = await rdb.from(table).insert(snapshot);
+      /* upsert：uid 由数据库从 JWT 自动填充，冲突时更新 */
+      const { error } = await rdb
+        .from(table)
+        .upsert({ uid, data: snapshot, updated_at: new Date().toISOString() }, { onConflict: 'uid' });
       if (error) throw new Error(error.message || '备份写入失败');
 
       return { works: works.length, blocks: blocks.length, groups: groups.length };
@@ -241,10 +273,11 @@
     if (!currentUser) throw new Error('请先登录');
     const uid = currentUser.uid || currentUser.id;
     const rdb = app.rdb();
-    const { data, error } = await rdb.from('lyra_backup').select('*').eq('uid', uid).order('updated_at', { ascending: false }).limit(1);
+    const { data, error } = await rdb.from('lyra_backup').select('data,updated_at').eq('uid', uid).limit(1);
     if (error) throw new Error(error.message || '恢复读取失败');
-    const snapshot = data && data[0];
-    if (!snapshot) throw new Error('云端没有备份数据');
+    const row = data && data[0];
+    if (!row || !row.data) throw new Error('云端没有备份数据');
+    const snapshot = row.data;
 
     const db = await readLocalDB();
     try {
@@ -296,6 +329,7 @@
           <input type="checkbox" class="cloud-auto-check" ${autoOn ? 'checked' : ''}>
           <span>自动云备份（写完自动同步）</span>
         </label>
+        <div class="cloud-sync-info">${lastSyncAt ? '上次同步：' + new Date(lastSyncAt).toLocaleString('zh-CN', {month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}) : '尚未同步过'}</div>
         <div class="cloud-btns">
           <button class="sbtn" data-action="backup">立即备份</button>
           <button class="sbtn" data-action="restore">从云端恢复</button>
@@ -318,6 +352,8 @@
         s.textContent = '正在备份…';
         try {
           const r = await backupToCloud();
+          lastSyncAt = Date.now();
+          localStorage.setItem('lyra/last-sync', String(lastSyncAt));
           s.textContent = `✅ 备份完成：${r.works} 篇 / ${r.blocks} 块 / ${r.groups} 项目`;
         } catch (e) { s.textContent = '❌ 备份失败：' + friendlyError(e); }
       });
