@@ -186,13 +186,15 @@ try { var t = (JSON.parse(localStorage.getItem('lyra/ui') || '{}') || {}).theme;
     <button class="rail-x" id="btnCloseRail" title="收起面板" aria-label="收起面板">×</button>
     <!-- 排版置顶：最常动的东西，不该藏在半截滚动条底下 -->
     <div class="panel type-panel" id="typePanel">
-      <button class="panel-head" id="typeToggle" aria-expanded="true" title="收起 / 展开排版">
+      <button class="panel-head type-head" id="typeToggle" aria-expanded="true" title="收起 / 展开排版">
+        <span class="type-icon">Aa</span>
         <span class="panel-title">排版</span>
         <span class="head-mark" id="typeMark">⌃</span>
       </button>
       <div class="typeset" id="typeBody">
-        <label>字体
-          <select id="optFont">
+        <!-- 字体选择 + 大预览 -->
+        <div class="font-card">
+          <select id="optFont" class="font-select">
             <option value="yahei">MiSans</option>
             <option value="song">宋体 · 衬线</option>
             <option value="kai">楷体</option>
@@ -200,55 +202,65 @@ try { var t = (JSON.parse(localStorage.getItem('lyra/ui') || '{}') || {}).theme;
             <option value="fang">仿宋</option>
             <option value="system">系统默认</option>
           </select>
-        </label>
-        <div class="font-info" id="fontInfo">
-          <div class="font-name" id="fontName">MiSans · 20px</div>
           <div class="font-preview" id="fontPreview">永和九年</div>
+          <div class="font-name" id="fontName">MiSans · 20px</div>
         </div>
-        <div class="type-grid">
-          <label class="tcell">字号
-            <span class="stepper" data-key="size" data-min="15" data-max="26" data-step="1">
-              <button type="button" class="step-btn" data-dir="-1" aria-label="减小字号">−</button>
-              <input class="val" id="valSize" inputmode="decimal" aria-label="字号">
-              <button type="button" class="step-btn" data-dir="1" aria-label="增大字号">+</button>
-            </span>
-          </label>
-          <label class="tcell">行距
-            <span class="stepper" data-key="lh" data-min="1.5" data-max="2.4" data-step="0.05">
-              <button type="button" class="step-btn" data-dir="-1" aria-label="减小行距">−</button>
-              <input class="val" id="valLh" inputmode="decimal" aria-label="行距">
-              <button type="button" class="step-btn" data-dir="1" aria-label="增大行距">+</button>
-            </span>
-          </label>
-          <label class="tcell">字距
-            <span class="stepper" data-key="ls" data-min="0" data-max="0.08" data-step="0.005">
-              <button type="button" class="step-btn" data-dir="-1" aria-label="减小字距">−</button>
-              <input class="val" id="valLs" inputmode="decimal" aria-label="字距">
-              <button type="button" class="step-btn" data-dir="1" aria-label="增大字距">+</button>
-            </span>
-          </label>
-          <label class="tcell">缩进
-            <span class="stepper" data-key="indent" data-min="0" data-max="3" data-step="0.5">
-              <button type="button" class="step-btn" data-dir="-1" aria-label="减小缩进">−</button>
-              <input class="val" id="valIndent" inputmode="decimal" aria-label="缩进">
-              <button type="button" class="step-btn" data-dir="1" aria-label="增大缩进">+</button>
-            </span>
-          </label>
-          <label class="tcell">段距
-            <span class="stepper" data-key="gap" data-min="0" data-max="1.2" data-step="0.1">
-              <button type="button" class="step-btn" data-dir="-1" aria-label="减小段距">−</button>
-              <input class="val" id="valGap" inputmode="decimal" aria-label="段距">
-              <button type="button" class="step-btn" data-dir="1" aria-label="增大段距">+</button>
-            </span>
-          </label>
-          <label class="tcell">页宽
-            <span class="stepper" data-key="width" data-min="480" data-max="880" data-step="20">
-              <button type="button" class="step-btn" data-dir="-1" aria-label="减小页宽">−</button>
-              <input class="val" id="valWidth" inputmode="decimal" aria-label="页宽">
-              <button type="button" class="step-btn" data-dir="1" aria-label="增大页宽">+</button>
-            </span>
-          </label>
+
+        <!-- 排版控件：三个分组卡片 -->
+        <div class="type-section">
+          <div class="type-sec-label">文字</div>
+          <div class="type-grid">
+            <label class="tcell">字号
+              <span class="stepper" data-key="size" data-min="15" data-max="26" data-step="1">
+                <button type="button" class="step-btn" data-dir="-1" aria-label="减小字号">−</button>
+                <input class="val" id="valSize" inputmode="decimal" aria-label="字号">
+                <button type="button" class="step-btn" data-dir="1" aria-label="增大字号">+</button>
+              </span>
+            </label>
+            <label class="tcell">行距
+              <span class="stepper" data-key="lh" data-min="1.5" data-max="2.4" data-step="0.05">
+                <button type="button" class="step-btn" data-dir="-1" aria-label="减小行距">−</button>
+                <input class="val" id="valLh" inputmode="decimal" aria-label="行距">
+                <button type="button" class="step-btn" data-dir="1" aria-label="增大行距">+</button>
+              </span>
+            </label>
+          </div>
         </div>
+
+        <div class="type-section">
+          <div class="type-sec-label">间距</div>
+          <div class="type-grid">
+            <label class="tcell">字距
+              <span class="stepper" data-key="ls" data-min="0" data-max="0.08" data-step="0.005">
+                <button type="button" class="step-btn" data-dir="-1" aria-label="减小字距">−</button>
+                <input class="val" id="valLs" inputmode="decimal" aria-label="字距">
+                <button type="button" class="step-btn" data-dir="1" aria-label="增大字距">+</button>
+              </span>
+            </label>
+            <label class="tcell">缩进
+              <span class="stepper" data-key="indent" data-min="0" data-max="3" data-step="0.5">
+                <button type="button" class="step-btn" data-dir="-1" aria-label="减小缩进">−</button>
+                <input class="val" id="valIndent" inputmode="decimal" aria-label="缩进">
+                <button type="button" class="step-btn" data-dir="1" aria-label="增大缩进">+</button>
+              </span>
+            </label>
+            <label class="tcell">段距
+              <span class="stepper" data-key="gap" data-min="0" data-max="1.2" data-step="0.1">
+                <button type="button" class="step-btn" data-dir="-1" aria-label="减小段距">−</button>
+                <input class="val" id="valGap" inputmode="decimal" aria-label="段距">
+                <button type="button" class="step-btn" data-dir="1" aria-label="增大段距">+</button>
+              </span>
+            </label>
+            <label class="tcell">页宽
+              <span class="stepper" data-key="width" data-min="480" data-max="880" data-step="20">
+                <button type="button" class="step-btn" data-dir="-1" aria-label="减小页宽">−</button>
+                <input class="val" id="valWidth" inputmode="decimal" aria-label="页宽">
+                <button type="button" class="step-btn" data-dir="1" aria-label="增大页宽">+</button>
+              </span>
+            </label>
+          </div>
+        </div>
+
         <label class="row"><input type="checkbox" id="optTypewriter" checked> 打字机滚动</label>
         <button class="linkbtn tiny" id="optReset">恢复默认排版</button>
       </div>

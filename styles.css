@@ -573,17 +573,54 @@ body.focusmode .editor .para.sep { opacity: .45; }
 .goal-bar i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .4s; }
 .goal-text { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
 
-.typeset { display: flex; flex-direction: column; gap: 9px; padding: 0 4px; }
-.typeset label { font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 8px; justify-content: space-between; }
-.typeset select {
-  border: 1px solid var(--line); background: var(--paper); border-radius: 5px;
-  font-size: 12px; padding: 3px 4px; flex: 1; margin-left: 6px;
+.typeset { display: flex; flex-direction: column; gap: 10px; padding: 0 4px; }
+
+/* 排版面板头部：「Aa」标识 + 标题，一眼认出 */
+.type-icon {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 26px; height: 26px; border-radius: 7px;
+  background: var(--accent, #7B8CFF); color: #fff;
+  font-family: var(--serif); font-size: 13px; font-weight: 600;
+  letter-spacing: 0; line-height: 1;
 }
-.typeset input[type=range] { width: 88px; accent-color: var(--accent); }
-/* 排版双列：一行两组「− 数值 +」，数值框可直接敲；长按 ± 连发 */
-/* 排版双列：一行两组「− 数值 +」，数值框可直接敲；长按 ± 连发。
-   右栏净宽约 222px，两列格要压到 102px 内才不挤掉「+」键。 */
-.type-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 10px; padding: 0 2px; }
+.type-head { gap: 8px; }
+
+/* 字体卡片：选择器 + 大预览，视觉重心 */
+.font-card {
+  display: flex; flex-direction: column; gap: 8px;
+  padding: 12px 10px 10px;
+  background: var(--line-soft); border: 1px solid var(--line-soft);
+  border-radius: 10px;
+}
+.font-select {
+  width: 100%;
+  border: 1px solid var(--line); background: var(--paper); border-radius: 6px;
+  font-family: var(--sans); font-size: 12.5px; padding: 6px 8px;
+  color: var(--ink); outline: none; cursor: pointer;
+}
+.font-select:focus { border-color: var(--accent); }
+.font-preview {
+  font-family: var(--font-body); font-size: 28px; line-height: 1.4;
+  color: var(--ink); letter-spacing: .02em;
+  overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+  padding: 2px 0;
+}
+.font-name {
+  font-family: var(--sans); font-size: 10.5px; color: var(--muted);
+  letter-spacing: .06em;
+}
+
+/* 排版控件分组卡片 */
+.type-section {
+  background: var(--line-soft); border: 1px solid var(--line-soft);
+  border-radius: 8px; padding: 8px 8px 10px;
+}
+.type-sec-label {
+  font-family: var(--sans); font-size: 9.5px; letter-spacing: .18em;
+  color: var(--muted); margin-bottom: 6px; text-transform: uppercase;
+}
+
+.type-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 8px; padding: 0 2px; }
 .typeset .tcell { display: flex; align-items: center; justify-content: space-between; gap: 4px; font-size: 12px; color: var(--muted); white-space: nowrap; min-width: 0; }
 .typeset .stepper { display: inline-flex; align-items: center; gap: 1px; }
 .typeset .step-btn {
@@ -599,22 +636,6 @@ body.focusmode .editor .para.sep { opacity: .45; }
 .typeset label { gap: 6px; }
 .typeset label.row { justify-content: flex-start; }
 .typeset input[type=checkbox] { accent-color: var(--accent); }
-
-/* 字体信息：选字体时实时看到当前字体长什么样 */
-.font-info {
-  padding: 8px 6px; margin: 2px 2px 0;
-  border: 1px solid var(--line-soft); border-radius: 8px;
-  background: var(--line-soft);
-}
-.font-name {
-  font-family: var(--sans); font-size: 11px; color: var(--muted);
-  letter-spacing: .04em; margin-bottom: 5px;
-}
-.font-preview {
-  font-family: var(--font-body); font-size: 22px; line-height: 1.5;
-  color: var(--ink); letter-spacing: .02em;
-  overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
-}
 
 .panel-hint {
   margin: 0; padding: 0 4px; font-size: 10px; line-height: 1.75;
