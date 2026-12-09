@@ -1283,3 +1283,17 @@ body.fullscreen #btnFull { color: var(--muted); background: var(--line-soft); bo
   .editor { display: none !important; }
   @page { size: A4; margin: 26mm 24mm; }
 }
+
+/* 邮箱验证码登录 */
+.cloud-code-row {
+  display: flex; gap: 8px; align-items: center; margin-top: 2px;
+}
+.cloud-code-row input {
+  flex: 1; min-width: 0; width: 100%; padding: 8px 10px;
+  border: 1px solid var(--line); border-radius: 6px;
+  background: var(--paper); color: var(--ink);
+  font-family: var(--sans); font-size: 12.5px; outline: none;
+  letter-spacing: .2em;
+}
+.cloud-code-row input:focus { border-color: var(--accent); }
+.cloud-code-row .sbtn { flex: 0 0 auto; }

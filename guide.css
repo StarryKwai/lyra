@@ -284,3 +284,17 @@ kbd {
 .sbtn.danger-link.subtle:hover { opacity: .9; color: #a63a24; }
 .sync-hint { margin: 10px 0 0; font-size: 10.5px; line-height: 1.7; color: var(--muted); opacity: .85; }
 .g-sub { font-family: var(--serif); font-size: 14px; font-weight: 500; letter-spacing: .04em; margin: 18px 0 8px; }
+
+/* 邮箱验证码登录 */
+.cloud-code-row {
+  display: flex; gap: 8px; align-items: center; margin-top: 2px;
+}
+.cloud-code-row input {
+  flex: 1; min-width: 0; width: 100%; padding: 8px 10px;
+  border: 1px solid var(--line); border-radius: 6px;
+  background: var(--paper); color: var(--ink);
+  font-family: var(--sans); font-size: 12.5px; outline: none;
+  letter-spacing: .2em;
+}
+.cloud-code-row input:focus { border-color: var(--accent); }
+.cloud-code-row .sbtn { flex: 0 0 auto; }
