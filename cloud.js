@@ -280,32 +280,41 @@
     }
   }
 
+  /* ---- 通用：关闭同步弹窗（独立绑定，不依赖 btnOpenLogin） ---- */
+  function bindSyncClose() {
+    const syncModal = $('#syncModal');
+    document.querySelectorAll('[data-sync-close]').forEach((b) => {
+      b.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (syncModal) syncModal.hidden = true;
+      });
+    });
+    if (syncModal) {
+      syncModal.addEventListener('click', (e) => {
+        if (e.target === syncModal) syncModal.hidden = true;
+      });
+    }
+  }
+
   /* ---- 顶栏「同步」按钮 → 打开同步弹窗 ---- */
   function initLoginModal() {
     try {
       const btnOpen = $('#btnOpenLogin');
       const syncModal = $('#syncModal');
-      if (!btnOpen) return;
-      btnOpen.addEventListener('click', (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        if (syncModal) {
-          syncModal.hidden = false;
-          try {
-            const cfg = JSON.parse(localStorage.getItem('lyra/github') || '{}');
-            const unbind = $('#btnUnbind');
-            if (unbind) unbind.hidden = !cfg.repo;
-          } catch {}
-        }
-        renderAuthUI();
-      });
-      /* 关闭按钮 */
-      document.querySelectorAll('[data-sync-close]').forEach((b) => {
-        b.addEventListener('click', () => { if (syncModal) syncModal.hidden = true; });
-      });
-      if (syncModal) {
-        syncModal.addEventListener('click', (e) => {
-          if (e.target === syncModal) syncModal.hidden = true;
+      if (btnOpen) {
+        btnOpen.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          if (syncModal) {
+            syncModal.hidden = false;
+            try {
+              const cfg = JSON.parse(localStorage.getItem('lyra/github') || '{}');
+              const unbind = $('#btnUnbind');
+              if (unbind) unbind.hidden = !cfg.repo;
+            } catch {}
+          }
+          renderAuthUI();
         });
       }
     } catch (e) {
@@ -322,10 +331,12 @@
   /* 自动初始化：登录弹窗独立于 SDK 初始化，SDK 失败也能弹窗 */
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', () => {
+      bindSyncClose();
       initLoginModal();
       init().catch((e) => console.warn('Supabase SDK 加载失败:', e));
     });
   } else {
+    bindSyncClose();
     initLoginModal();
     init().catch((e) => console.warn('Supabase SDK 加载失败:', e));
   }
