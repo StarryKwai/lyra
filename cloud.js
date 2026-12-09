@@ -8,18 +8,39 @@
   const SUPA_KEY = 'sb_publishable_AIdMI8RkjntZ-JODpFve6w_7tQyK-ms';
   const $ = (s) => document.querySelector(s);
 
+  function friendlyError(e) {
+    const msg = e?.message || String(e);
+    if (msg.includes('Failed to fetch') || msg.includes('NetworkError') || msg.includes('fetch'))
+      return '网络无法连接 Supabase 服务器。请检查网络，或尝试使用 VPN/代理。';
+    if (msg.includes('Invalid login credentials')) return '邮箱或密码错误';
+    if (msg.includes('Email not confirmed')) return '邮箱未验证，请查收验证邮件';
+    if (msg.includes('already registered')) return '该邮箱已注册，请直接登录';
+    if (msg.includes('Password should be')) return '密码至少 6 位';
+    return msg;
+  }
+
   let supa = null;
   let currentUser = null;
 
-  /* ---- 初始化 Supabase SDK（CDN） ---- */
+  /* ---- 初始化 Supabase SDK（多源 CDN fallback） ---- */
   function loadSDK() {
     return new Promise((resolve, reject) => {
       if (window.supabase) return resolve(window.supabase);
-      const s = document.createElement('script');
-      s.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js';
-      s.onload = () => resolve(window.supabase);
-      s.onerror = reject;
-      document.head.appendChild(s);
+      const srcs = [
+        'https://cdn.staticfile.org/supabase-js/2.49.0/dist/umd/supabase.min.js',
+        'https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.min.js',
+        'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js',
+      ];
+      let i = 0;
+      function tryLoad() {
+        if (i >= srcs.length) return reject(new Error('SDK 加载失败，请检查网络'));
+        const s = document.createElement('script');
+        s.src = srcs[i++];
+        s.onload = () => window.supabase ? resolve(window.supabase) : tryLoad();
+        s.onerror = tryLoad;
+        document.head.appendChild(s);
+      }
+      tryLoad();
     });
   }
 
@@ -205,7 +226,7 @@
         try {
           const r = await backupToCloud();
           s.textContent = `✅ 备份完成：${r.works} 篇 / ${r.blocks} 块 / ${r.groups} 项目`;
-        } catch (e) { s.textContent = '❌ 备份失败：' + e.message; }
+        } catch (e) { s.textContent = '❌ 备份失败：' + friendlyError(e); }
       });
       el.querySelector('[data-action="restore"]').addEventListener('click', async () => {
         const s = el.querySelector('.cloud-status');
@@ -213,7 +234,7 @@
         try {
           const r = await restoreFromCloud();
           s.textContent = `✅ 恢复完成：${r.works} 篇 / ${r.blocks} 块。刷新页面查看。`;
-        } catch (e) { s.textContent = '❌ 恢复失败：' + e.message; }
+        } catch (e) { s.textContent = '❌ 恢复失败：' + friendlyError(e); }
       });
       el.querySelector('[data-action="signout"]').addEventListener('click', signOut);
     } else {
@@ -232,14 +253,14 @@
         try {
           await signIn(el.querySelector('.cloud-email-input').value.trim(), el.querySelector('.cloud-pass-input').value);
           renderAuthUI();
-        } catch (e) { s.textContent = '❌ ' + e.message; }
+        } catch (e) { s.textContent = '❌ ' + friendlyError(e); }
       });
       el.querySelector('[data-action="signup"]').addEventListener('click', async () => {
         const s = el.querySelector('.cloud-status');
         try {
           const r = await signUp(el.querySelector('.cloud-email-input').value.trim(), el.querySelector('.cloud-pass-input').value);
           s.textContent = (r.user && !r.session) ? '✅ 注册成功！请查收验证邮件后登录。' : '✅ 注册成功！';
-        } catch (e) { s.textContent = '❌ ' + e.message; }
+        } catch (e) { s.textContent = '❌ ' + friendlyError(e); }
       });
     }
   }

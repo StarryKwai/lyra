@@ -448,11 +448,45 @@ function navHash() {
 /* ---- 主页新建项目 / 新建作品 ---- */
 
 async function newProject() {
-  const name = prompt('项目名称（如：诗、散文、随笔、纪念……）');
-  if (!name || !name.trim()) return;
+  showInputDialog('新建项目', '项目名称（如：诗、散文、随笔、纪念……）', (name) => {
+    if (!name || !name.trim()) return;
+    createProject(name.trim());
+  });
+}
+
+/* 简洁输入弹窗（替代丑陋的 prompt） */
+function showInputDialog(title, placeholder, onOk) {
+  const old = $('#inputDialog');
+  if (old) old.remove();
+  const div = document.createElement('div');
+  div.className = 'input-dialog';
+  div.id = 'inputDialog';
+  div.innerHTML = `
+    <div class="input-box">
+      <h4>${title}</h4>
+      <input class="input-field" placeholder="${placeholder}" spellcheck="false">
+      <div class="input-btns">
+        <button class="input-cancel">取消</button>
+        <button class="input-ok">确定</button>
+      </div>
+    </div>`;
+  document.body.appendChild(div);
+  const input = div.querySelector('.input-field');
+  const close = () => div.remove();
+  div.querySelector('.input-ok').addEventListener('click', () => { onOk(input.value); close(); });
+  div.querySelector('.input-cancel').addEventListener('click', close);
+  div.addEventListener('click', (e) => { if (e.target === div) close(); });
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { onOk(input.value); close(); }
+    if (e.key === 'Escape') close();
+  });
+  input.focus();
+}
+
+async function createProject(name) {
   try {
     const db = await openDB();
-    const g = { id: 'g-' + Date.now().toString(36), name: name.trim(), order: state.groups.length, createdAt: Date.now() };
+    const g = { id: 'g-' + Date.now().toString(36), name: name, order: state.groups.length, createdAt: Date.now() };
     await req(db.transaction('groups', 'readwrite').objectStore('groups').put(g));
     db.close();
     state.groups.push(g);
