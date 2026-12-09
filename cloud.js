@@ -94,17 +94,39 @@
     return currentUser;
   }
 
+  /* 注册第一步：发验证码，返回 { data: { verifyOtp } } */
   async function signUp(email, password) {
-    /* 新版 signUp：邮箱注册，返回 { data, error } */
     const res = await auth.signUp({ email, password });
     if (res?.error) throw res.error;
+    /* 保存 verifyOtp 供后续验证 */
     return res;
+  }
+
+  /* 注册第二步：用验证码完成注册并自动登录 */
+  async function signUpConfirm(signUpRes, code) {
+    const verifyOtp = signUpRes?.data?.verifyOtp;
+    if (!verifyOtp) throw new Error('注册流程异常，请重新注册');
+    const res = await verifyOtp({ token: code });
+    if (res?.error) throw res.error;
+    currentUser = res?.user || res?.data?.user || (await auth.getCurrentUser().catch(() => null)) || null;
+    renderAuthUI();
+    return currentUser;
   }
 
   async function signOut() {
     await auth.signOut().catch(() => {});
     currentUser = null;
     renderAuthUI();
+  }
+
+  /* 设置昵称 */
+  async function updateNickname(nickname) {
+    const res = await auth.updateUser({ nickname });
+    if (res?.error) throw res.error;
+    /* 刷新用户信息 */
+    currentUser = (await auth.getCurrentUser().catch(() => null)) || currentUser;
+    renderAuthUI();
+    return currentUser;
   }
 
   /* ---- 邮箱验证码登录（免密） ---- */
@@ -219,15 +241,22 @@
     const el = $('#cloudAuth');
     if (!el) return;
     if (currentUser) {
-      const email = currentUser.email || currentUser.name || '已登录';
+      const email = currentUser.email || '已登录';
+      const nickname = currentUser.nickname || currentUser.name || '';
       el.innerHTML = `
         <div class="cloud-user">
-          <span class="cloud-avatar">✓</span>
-          <span class="cloud-email">${email}</span>
+          <span class="cloud-avatar">${(nickname || email || '✓').charAt(0).toUpperCase()}</span>
+          <div class="cloud-user-info">
+            <span class="cloud-nickname">${nickname || '未设置昵称'}</span>
+            <span class="cloud-email">${email}</span>
+          </div>
         </div>
         <div class="cloud-btns">
           <button class="sbtn" data-action="backup">上云备份</button>
           <button class="sbtn" data-action="restore">从云端恢复</button>
+        </div>
+        <div class="cloud-btns">
+          <button class="sbtn ghostly" data-action="nickname">设置昵称</button>
           <button class="sbtn ghostly" data-action="signout">退出登录</button>
         </div>
         <div class="cloud-status"></div>`;
@@ -247,81 +276,169 @@
           s.textContent = `✅ 恢复完成：${r.works} 篇 / ${r.blocks} 块。刷新页面查看。`;
         } catch (e) { s.textContent = '❌ 恢复失败：' + friendlyError(e); }
       });
+      el.querySelector('[data-action="nickname"]').addEventListener('click', () => {
+        showNicknameEditor(el);
+      });
       el.querySelector('[data-action="signout"]').addEventListener('click', signOut);
+
+      /* 首次登录且未设置昵称 → 自动弹设置 */
+      if (!nickname && !localStorage.getItem('lyra/nick-skipped')) {
+        setTimeout(() => showNicknameEditor(el), 300);
+      }
     } else {
       el.innerHTML = `
         <div class="cloud-auth-form">
-          <input type="email" placeholder="邮箱" spellcheck="false" class="cloud-email-input">
-          <input type="password" placeholder="密码（至少 8 位，含字母和数字）" class="cloud-pass-input">
-          <div class="cloud-btns">
-            <button class="sbtn" data-action="signin">登录</button>
-            <button class="sbtn ghostly" data-action="signup">注册</button>
+          <div class="cloud-tabs">
+            <button class="cloud-tab active" data-tab="password">密码登录</button>
+            <button class="cloud-tab" data-tab="code">验证码登录</button>
           </div>
-          <div class="cloud-code-row" hidden>
-            <input type="text" placeholder="输入 6 位验证码" maxlength="6" class="cloud-code-input">
-            <button class="sbtn" data-action="code-confirm">验证并登录</button>
+
+          <input type="email" placeholder="邮箱" spellcheck="false" autocomplete="email" class="cloud-email-input">
+
+          <!-- 密码登录区 -->
+          <div class="cloud-panel" data-panel="password">
+            <input type="password" placeholder="密码（至少 8 位，含字母和数字）" autocomplete="current-password" class="cloud-pass-input">
+            <div class="cloud-btns">
+              <button class="sbtn primary" data-action="signin">登录</button>
+              <button class="sbtn ghostly" data-action="signup">注册</button>
+            </div>
           </div>
-          <div class="cloud-btns">
-            <button class="sbtn ghostly" data-action="send-code">邮箱验证码登录</button>
+
+          <!-- 验证码登录区 -->
+          <div class="cloud-panel" data-panel="code" hidden>
+            <button class="sbtn" data-action="send-code">发送验证码</button>
+            <div class="cloud-code-row" hidden>
+              <input type="text" placeholder="输入 6 位验证码" maxlength="6" inputmode="numeric" class="cloud-code-input">
+              <button class="sbtn primary" data-action="code-confirm">登录</button>
+            </div>
           </div>
+
           <div class="cloud-status"></div>
         </div>`;
 
       const status = () => el.querySelector('.cloud-status');
+      let verificationInfo = null;
+      let signUpRes = null;
+
+      /* 标签切换 */
+      el.querySelectorAll('.cloud-tab').forEach((tab) => {
+        tab.addEventListener('click', () => {
+          el.querySelectorAll('.cloud-tab').forEach((t) => t.classList.remove('active'));
+          tab.classList.add('active');
+          const mode = tab.dataset.tab;
+          el.querySelector('[data-panel="password"]').hidden = mode !== 'password';
+          el.querySelector('[data-panel="code"]').hidden = mode !== 'code';
+          status().textContent = '';
+        });
+      });
 
       el.querySelector('[data-action="signin"]').addEventListener('click', async () => {
         const s = status();
         const email = el.querySelector('.cloud-email-input').value.trim();
         const pw = el.querySelector('.cloud-pass-input').value;
-        if (!email || !pw) { s.textContent = '❌ 请填写邮箱和密码'; return; }
+        if (!email || !pw) { s.textContent = '请填写邮箱和密码'; return; }
         s.textContent = '登录中…';
         try {
           await signIn(email, pw);
           renderAuthUI();
-        } catch (e) { s.textContent = '❌ ' + friendlyError(e); }
+        } catch (e) { s.textContent = friendlyError(e); }
       });
 
       el.querySelector('[data-action="signup"]').addEventListener('click', async () => {
         const s = status();
         const email = el.querySelector('.cloud-email-input').value.trim();
         const pw = el.querySelector('.cloud-pass-input').value;
-        if (!email) { s.textContent = '❌ 请填写邮箱'; return; }
+        if (!email) { s.textContent = '请填写邮箱'; return; }
         const pwErr = checkPassword(pw);
-        if (pwErr) { s.textContent = '❌ ' + pwErr; return; }
-        s.textContent = '注册中…';
+        if (pwErr) { s.textContent = pwErr; return; }
+        s.textContent = '正在发送验证码…';
         try {
-          await signUp(email, pw);
-          s.textContent = '✅ 注册成功！请查收验证邮件并点击激活链接后登录。';
-        } catch (e) { s.textContent = '❌ ' + friendlyError(e); }
+          signUpRes = await signUp(email, pw);
+          s.textContent = '验证码已发送到邮箱，请查收后输入。';
+          /* 切到验证码面板显示输入框 */
+          el.querySelector('[data-panel="code"]').hidden = false;
+          el.querySelector('.cloud-tab[data-tab="code"]').classList.add('active');
+          el.querySelector('.cloud-tab[data-tab="password"]').classList.remove('active');
+          el.querySelector('[data-panel="password"]').hidden = true;
+          const codeRow = el.querySelector('.cloud-code-row');
+          codeRow.hidden = false;
+          /* 复用验证码确认逻辑，但走注册流程 */
+          const confirmBtn = codeRow.querySelector('[data-action="code-confirm"]');
+          confirmBtn.dataset.mode = 'signup';
+        } catch (e) { s.textContent = friendlyError(e); }
       });
 
-      /* 邮箱验证码登录 */
-      let verificationInfo = null;
+      /* 邮箱验证码登录：发验证码 */
       el.querySelector('[data-action="send-code"]').addEventListener('click', async () => {
         const s = status();
         const email = el.querySelector('.cloud-email-input').value.trim();
-        if (!email) { s.textContent = '❌ 请先填写邮箱'; return; }
+        if (!email) { s.textContent = '请先填写邮箱'; return; }
         s.textContent = '正在发送验证码…';
         try {
           verificationInfo = await sendEmailCode(email);
-          s.textContent = '✅ 验证码已发送，请查收邮件。';
+          signUpRes = null;
+          s.textContent = '验证码已发送，请查收邮件。';
           el.querySelector('.cloud-code-row').hidden = false;
-        } catch (e) { s.textContent = '❌ ' + friendlyError(e); }
+          el.querySelector('.cloud-code-row [data-action="code-confirm"]').dataset.mode = 'signin';
+        } catch (e) { s.textContent = friendlyError(e); }
       });
 
+      /* 验证码确认：根据 mode 走注册或登录 */
       el.querySelector('[data-action="code-confirm"]').addEventListener('click', async () => {
         const s = status();
         const email = el.querySelector('.cloud-email-input').value.trim();
         const code = el.querySelector('.cloud-code-input').value.trim();
-        if (!verificationInfo) { s.textContent = '❌ 请先获取验证码'; return; }
-        if (!code) { s.textContent = '❌ 请输入验证码'; return; }
+        if (!code || code.length !== 6) { s.textContent = '请输入 6 位验证码'; return; }
+        const mode = el.querySelector('.cloud-code-row [data-action="code-confirm"]').dataset.mode;
         s.textContent = '验证中…';
         try {
-          await signInWithEmailCode(email, verificationInfo, code);
+          if (mode === 'signup' && signUpRes) {
+            await signUpConfirm(signUpRes, code);
+          } else if (verificationInfo) {
+            await signInWithEmailCode(email, verificationInfo, code);
+          } else {
+            s.textContent = '请先获取验证码';
+            return;
+          }
           renderAuthUI();
-        } catch (e) { s.textContent = '❌ ' + friendlyError(e); }
+        } catch (e) { s.textContent = friendlyError(e); }
       });
     }
+  }
+
+  /* ---- 昵称编辑弹层 ---- */
+  function showNicknameEditor(el) {
+    const nickname = currentUser.nickname || currentUser.name || '';
+    const email = currentUser.email || '';
+    /* 覆盖显示一个临时编辑器 */
+    const origHTML = el.innerHTML;
+    el.innerHTML = `
+      <div class="cloud-user">
+        <span class="cloud-avatar">${(nickname || email || '✓').charAt(0).toUpperCase()}</span>
+        <span class="cloud-email">${email}</span>
+      </div>
+      <div class="cloud-auth-form">
+        <input type="text" placeholder="输入昵称（如：季星笺）" maxlength="24" class="cloud-nick-input" value="${nickname}">
+        <div class="cloud-btns">
+          <button class="sbtn primary" data-action="nick-save">保存</button>
+          <button class="sbtn ghostly" data-action="nick-cancel">取消</button>
+        </div>
+        <div class="cloud-status"></div>
+      </div>`;
+    el.querySelector('.cloud-nick-input').focus();
+    el.querySelector('[data-action="nick-save"]').addEventListener('click', async () => {
+      const s = el.querySelector('.cloud-status');
+      const val = el.querySelector('.cloud-nick-input').value.trim();
+      if (!val) { s.textContent = '昵称不能为空'; return; }
+      s.textContent = '保存中…';
+      try {
+        await updateNickname(val);
+      } catch (e) { s.textContent = friendlyError(e); }
+    });
+    el.querySelector('[data-action="nick-cancel"]').addEventListener('click', () => {
+      localStorage.setItem('lyra/nick-skipped', '1');
+      renderAuthUI();
+    });
   }
 
   /* ---- 通用：关闭同步弹窗 ---- */
