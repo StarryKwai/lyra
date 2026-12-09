@@ -314,7 +314,6 @@ function navHash() {
   const goTo = (id, smooth) => {
     const el = document.getElementById(id);
     if (!el) return;
-    /* 作品区自己留了和顶栏等高的上内边距，所以不必再减 54，否则标题会离顶栏空一大截 */
     const top = id === 'cover' ? 0 : Math.max(0, el.getBoundingClientRect().top + window.scrollY);
     try { window.scrollTo({ top, behavior: smooth ? 'smooth' : 'auto' }); }
     catch { window.scrollTo(0, top); }

@@ -6,7 +6,8 @@
 
 html {
   background: var(--paper);
-  scroll-behavior: smooth;
+  scroll-behavior: auto;
+  scroll-padding-top: 54px;
 }
 
 html, body {
@@ -14,6 +15,7 @@ html, body {
   background: var(--paper);
   color: var(--ink);
   -webkit-font-smoothing: antialiased;
+  overscroll-behavior: auto;
 }
 
 body { font-family: var(--sans); }
@@ -309,6 +311,7 @@ a { color: inherit; text-decoration: none; }
   column-gap: 34px;
   row-gap: 0;
   padding-top: 8px;
+  touch-action: pan-y;
 }
 
 .wk {
