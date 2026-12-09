@@ -11,14 +11,26 @@
   const $ = (s) => document.querySelector(s);
 
   function friendlyError(e) {
-    const msg = e?.message || String(e);
+    /* CloudBase 新版错误是 { data, error } 或 { message, code } 结构，递归提取 */
+    let msg = '';
+    if (e && typeof e === 'object') {
+      msg = e.error?.message || e.error?.msg || e.message || e.msg || e.code || JSON.stringify(e);
+    } else {
+      msg = String(e);
+    }
+    if (msg === '[object Object]') msg = JSON.stringify(e);
+    if (!msg || msg === '{}') msg = '未知错误';
     if (msg.includes('Failed to fetch') || msg.includes('NetworkError') || msg.includes('fetch') || msg.includes('timeout'))
       return '网络连接失败，请检查网络后重试。';
-    if (msg.includes('INVALID_CREDENTIALS') || msg.includes('密码') || msg.includes('password')) return '邮箱或密码错误';
-    if (msg.includes('邮箱') && msg.includes('未') ) return '邮箱未验证，请查收邮件';
+    if (msg.includes('邮箱登录') || msg.includes('EMAIL_LOGIN') || msg.includes('not enabled') || msg.includes('未开通') || msg.includes('未开启'))
+      return '邮箱登录方式未开启，请在控制台开启「邮箱登录」。';
+    if (msg.includes('INVALID_CREDENTIALS') || msg.includes('密码') || msg.includes('password') || msg.includes('invalid'))
+      return '邮箱或密码错误';
+    if (msg.includes('邮箱') && msg.includes('未')) return '邮箱未验证，请查收邮件';
     if (msg.includes('已存在') || msg.includes('EXISTS') || msg.includes('registered')) return '该邮箱已注册，请直接登录';
     if (msg.includes('验证码') || msg.includes('code') || msg.includes('CODE')) return '验证码错误或已过期';
-    if (msg.includes('域名') || msg.includes('domain') || msg.includes('白名单')) return '当前域名未加入安全域名白名单';
+    if (msg.includes('域名') || msg.includes('domain') || msg.includes('白名单') || msg.includes('origin')) return '当前域名未加入安全域名白名单';
+    if (msg.includes('access') || msg.includes('key') || msg.includes('密钥')) return '缺少 accessKey（Publishable Key）';
     return msg;
   }
 
@@ -75,8 +87,9 @@
 
   /* ---- 登录 / 注册 / 登出（CloudBase 鉴权 v2 API） ---- */
   async function signIn(email, password) {
-    const loginState = await auth.signInWithPassword({ email, password });
-    currentUser = loginState?.user || (await auth.getCurrentUser()).catch(() => null) || null;
+    const res = await auth.signInWithPassword({ email, password });
+    if (res?.error) throw res.error;
+    currentUser = res?.user || res?.data?.user || (await auth.getCurrentUser().catch(() => null)) || null;
     renderAuthUI();
     return currentUser;
   }
@@ -84,6 +97,7 @@
   async function signUp(email, password) {
     /* 新版 signUp：邮箱注册，返回 { data, error } */
     const res = await auth.signUp({ email, password });
+    if (res?.error) throw res.error;
     return res;
   }
 
@@ -100,12 +114,13 @@
   }
 
   async function signInWithEmailCode(email, verification, code) {
-    const loginState = await auth.signInWithEmail({
+    const res = await auth.signInWithEmail({
       verificationInfo: verification,
       verificationCode: code,
       email,
     });
-    currentUser = loginState?.user || null;
+    if (res?.error) throw res.error;
+    currentUser = res?.user || res?.data?.user || null;
     renderAuthUI();
     return currentUser;
   }
