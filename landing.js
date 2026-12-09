@@ -115,7 +115,9 @@ function renderChips() {
     const b = document.createElement('button');
     b.className = 'chip' + (state.filter === key ? ' on' : '');
     b.type = 'button';
-    b.textContent = label + (n ? ` ${n}` : '');
+    b.innerHTML = '<span class="chip-name"></span><span class="chip-count"></span>';
+    b.querySelector('.chip-name').textContent = label;
+    b.querySelector('.chip-count').textContent = n || '';
     if (key === 'all') {
       b.style.setProperty('--chip-color', '#7B8CFF');
     } else if (key === '__loose') {
@@ -131,6 +133,112 @@ function renderChips() {
   chip('全部', 'all', state.works.length);
   groupsWithWorks.forEach((g) => chip(g.name, g.id, state.works.filter((w) => w.groupId === g.id).length));
   if (loose.length) chip('未分类', '__loose', loose.length);
+
+  initChipDrag();
+}
+
+/* ---- 长按 chip 横向拖拽调整分类顺序 ---- */
+let _chipDragCleanup = null;
+function initChipDrag() {
+  const nav = $('#worksFilter');
+  if (!nav) return;
+  /* 清理上一轮的全局监听 */
+  if (_chipDragCleanup) _chipDragCleanup();
+  let dragEl = null, startX = 0, pressTimer = null, dragging = false;
+
+  const getChips = () => [...nav.querySelectorAll('.chip')];
+
+  function onStart(e, chip) {
+    if (chip.dataset.key === 'all' || chip.dataset.key === '__loose') return;
+    const x = e.touches ? e.touches[0].clientX : e.clientX;
+    startX = x;
+    clearTimeout(pressTimer);
+    pressTimer = setTimeout(() => {
+      dragging = true;
+      dragEl = chip;
+      chip.classList.add('dragging');
+      if (navigator.vibrate) navigator.vibrate(30);
+    }, 400);
+  }
+
+  function onMove(e) {
+    if (!dragging || !dragEl) {
+      clearTimeout(pressTimer);
+      return;
+    }
+    e.preventDefault();
+    const x = e.touches ? e.touches[0].clientX : e.clientX;
+    const dx = x - startX;
+    dragEl.style.transform = `translateX(${dx}px) scale(1.08)`;
+    dragEl.style.zIndex = '10';
+
+    /* 碰到邻居就交换位置 */
+    const chips = getChips().filter((c) => c !== dragEl && c.dataset.key !== 'all' && c.dataset.key !== '__loose');
+    for (const other of chips) {
+      const rect = other.getBoundingClientRect();
+      const mid = rect.left + rect.width / 2;
+      if (dx > 0 && x > mid && dragEl.compareDocumentPosition(other) & Node.DOCUMENT_POSITION_FOLLOWING) {
+        other.parentNode.insertBefore(other, dragEl);
+        startX = x;
+        dragEl.style.transform = 'scale(1.08)';
+        break;
+      }
+      if (dx < 0 && x < mid && dragEl.compareDocumentPosition(other) & Node.DOCUMENT_POSITION_PRECEDING) {
+        other.parentNode.insertBefore(dragEl, other);
+        startX = x;
+        dragEl.style.transform = 'scale(1.08)';
+        break;
+      }
+    }
+  }
+
+  function onEnd() {
+    clearTimeout(pressTimer);
+    if (dragging && dragEl) {
+      dragEl.classList.remove('dragging');
+      dragEl.style.transform = '';
+      dragEl.style.zIndex = '';
+      /* 把新顺序写回 state.groups 并持久化 */
+      const order = getChips()
+        .filter((c) => c.dataset.key && c.dataset.key !== 'all' && c.dataset.key !== '__loose')
+        .map((c) => c.dataset.key);
+      state.groups.sort((a, b) => {
+        const ia = order.indexOf(a.id), ib = order.indexOf(b.id);
+        return (ia >= 0 ? ia : 999) - (ib >= 0 ? ib : 999);
+      });
+      /* 持久化到 IndexedDB */
+      try {
+        openDB().then((db) => {
+          const tx = db.transaction('groups', 'readwrite');
+          state.groups.forEach((g, i) => { g.order = i; tx.objectStore('groups').put(g); });
+          tx.oncomplete = () => db.close();
+        }).catch(() => {});
+      } catch {}
+    }
+    dragging = false;
+    dragEl = null;
+  }
+
+  /* 绑事件（鼠标+触摸） */
+  getChips().forEach((chip) => {
+    chip.dataset.key = chip.querySelector('.chip-name')?.textContent || '';
+    /* 从 state.groups 反查 key */
+    const all = state.groups.find((g) => g.name === chip.querySelector('.chip-name')?.textContent);
+    if (all) chip.dataset.key = all.id;
+
+    chip.addEventListener('mousedown', (e) => onStart(e, chip));
+    chip.addEventListener('touchstart', (e) => onStart(e, chip), { passive: true });
+  });
+  document.addEventListener('mousemove', onMove);
+  document.addEventListener('touchmove', onMove, { passive: false });
+  document.addEventListener('mouseup', onEnd);
+  document.addEventListener('touchend', onEnd);
+  _chipDragCleanup = () => {
+    document.removeEventListener('mousemove', onMove);
+    document.removeEventListener('touchmove', onMove);
+    document.removeEventListener('mouseup', onEnd);
+    document.removeEventListener('touchend', onEnd);
+  };
 }
 
 /* ---- 仓库内容自动拉取：远端独有的稿子进作品墙，标「仓库」角标 ---- */
