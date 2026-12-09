@@ -133,6 +133,74 @@ function renderChips() {
   if (loose.length) chip('未分类', '__loose', loose.length);
 }
 
+/* ---- 仓库内容自动拉取：远端独有的稿子进作品墙，标「仓库」角标 ---- */
+async function fetchRemoteWorks() {
+  let cfg;
+  try { cfg = JSON.parse(localStorage.getItem('lyra/github') || '{}'); } catch { return; }
+  if (!cfg.repo) return;
+
+  const path = (cfg.path || 'lyra').replace(/^\/+|\/+$/g, '');
+  const branch = cfg.branch || 'main';
+  const RAW = 'https://raw.githubusercontent.com';
+  const CDN = 'https://cdn.jsdelivr.net/gh';
+  const urls = [`${RAW}/${cfg.repo}/${branch}/${path}/library.json`];
+  if (!cfg.token) urls.push(`${CDN}/${cfg.repo}@${branch}/${path}/library.json`);
+
+  let payload = null;
+  for (const url of urls) {
+    try {
+      const r = await fetch(url, { signal: AbortSignal.timeout(6000) });
+      if (!r.ok) continue;
+      const p = await r.json();
+      if (p && Array.isArray(p.works)) { payload = p; break; }
+    } catch { /* try next */ }
+  }
+  if (!payload) return;
+
+  const localSlugs = new Set(state.works.map((w) => w.slug || w.id));
+  let added = 0;
+  for (const rw of payload.works) {
+    const key = rw.slug || rw.id;
+    if (localSlugs.has(key)) continue;
+    const blocks = (payload.blocks || []).filter((b) => b.workId === rw.id);
+    state.works.push({ ...rw, _remote: true, _blocks: blocks });
+    blocks.forEach((b) => state.blocks.push({ ...b, _remote: true }));
+    added++;
+  }
+
+  /* 远端的分组合并进来（重名的跳过） */
+  const localGnames = new Set(state.groups.map((g) => g.name));
+  for (const g of payload.groups || []) {
+    if (!localGnames.has(g.name)) state.groups.push(g);
+  }
+
+  if (added > 0) {
+    state.works.sort((a, b) => (b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0));
+    renderStat();
+    renderChips();
+    renderCards();
+  }
+}
+
+/* 把远端一篇稿子导入本地 IndexedDB，然后打开写作台 */
+async function importRemoteWork(w) {
+  const blocks = w._blocks || state.blocks.filter((b) => b.workId === w.id);
+  try {
+    const db = await openDB();
+    const tx = db.transaction(['works', 'blocks'], 'readwrite');
+    const workCopy = { id: w.id, slug: w.slug, title: w.title, author: w.author || '', groupId: w.groupId || null, createdAt: w.createdAt || Date.now(), updatedAt: Date.now() };
+    tx.objectStore('works').put(workCopy);
+    blocks.forEach((b) => {
+      tx.objectStore('blocks').put({ ...b, workId: w.id, updatedAt: Date.now() });
+    });
+    await new Promise((res, rej) => { tx.oncomplete = res; tx.onerror = () => rej(tx.error); });
+    db.close();
+    location.href = `write.html?id=${encodeURIComponent(w.id)}`;
+  } catch (e) {
+    alert('导入失败：' + (e.message || e));
+  }
+}
+
 function renderCards() {
   const grid = $('#worksGrid');
   const empty = $('#worksEmpty');
@@ -161,16 +229,27 @@ function renderCards() {
     const paras = blocks.filter((b) => b.type !== 'hr').length;
 
     const a = document.createElement('a');
-    a.className = 'wk';
-    /* 手机端以阅读为主：同一篇稿子在手机上点开是「读」，在电脑上点开才是「改」。
-       两个入口都指着同一份数据，只是先落在哪一页不同。 */
-    a.href = readingFirst()
-      ? `read.html?local=1&slug=${encodeURIComponent(w.slug || w.id)}`
-      : `write.html?id=${encodeURIComponent(w.id)}`;
+    a.className = 'wk' + (w._remote ? ' wk-remote' : '');
+    /* 本机稿：手机上点开是「读」，电脑上点开才是「改」。
+       仓库稿：点开先导入本机再进写作台。 */
+    if (w._remote) {
+      a.href = '#';
+      a.addEventListener('click', (e) => { e.preventDefault(); importRemoteWork(w); });
+    } else {
+      a.href = readingFirst()
+        ? `read.html?local=1&slug=${encodeURIComponent(w.slug || w.id)}`
+        : `write.html?id=${encodeURIComponent(w.id)}`;
+    }
     a.style.transitionDelay = Math.min(i * 45, 400) + 'ms';
     a.innerHTML = '<span class="wk-cat"></span><h3 class="wk-title"></h3>'
       + '<p class="wk-ex"></p><span class="wk-meta"></span><span class="wk-go">→</span>';
     a.style.setProperty('--cat-color', catColor(w));
+    if (w._remote) {
+      const badge = document.createElement('span');
+      badge.className = 'wk-badge';
+      badge.textContent = '仓库';
+      a.querySelector('.wk-cat').after(badge);
+    }
 
     a.querySelector('.wk-cat').textContent = groupName(w);
     a.querySelector('.wk-title').textContent = w.title || '无题';
@@ -268,6 +347,9 @@ function navHash() {
   renderCards();
   watchScroll();
   navHash();
+
+  /* 自动拉取仓库里远端独有的稿子（不覆盖本地） */
+  fetchRemoteWorks().catch(() => {});
 
   /* 横竖屏 / 窗口宽度变了，「点开是读还是改」跟着变，卡片链接要重算 */
   const mq = window.matchMedia('(max-width: 900px)');
