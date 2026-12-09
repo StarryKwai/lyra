@@ -3,6 +3,9 @@
 
 * { box-sizing: border-box; }
 
+/* hidden 属性必须压过一切 display，否则弹窗/面板的隐藏会失效 */
+[hidden] { display: none !important; }
+
 html { background: var(--paper); scroll-behavior: smooth; }
 
 body {
