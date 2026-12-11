@@ -355,6 +355,7 @@
     const input = $('#ghToken');
     const hint = $('[data-token-hint]');
     const eye = $('[data-token-eye]');
+    console.log('[Lyra] 令牌组件：input=' + !!input + ' eye=' + !!eye + ' hint=' + !!hint);
     if (!input) return;
 
     /* 判断令牌类型与格式 */
@@ -396,13 +397,19 @@
     });
     input.addEventListener('input', render);
 
-    /* 眼睛：切换明文 */
+    /* 眼睛：切换明文（事件委托到 document，避免被 label/父级拦截） */
     if (eye) {
-      eye.addEventListener('click', () => {
-        const show = input.type === 'password';
-        input.type = show ? 'text' : 'password';
-        eye.dataset.on = show ? '1' : '';
-        eye.setAttribute('aria-label', show ? '隐藏令牌' : '显示令牌');
+      document.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-token-eye]');
+        if (!btn) return;
+        e.preventDefault();
+        e.stopPropagation();
+        const inp = $('#ghToken');
+        if (!inp) return;
+        const show = inp.type === 'password';
+        inp.type = show ? 'text' : 'password';
+        btn.dataset.on = show ? '1' : '';
+        btn.setAttribute('aria-label', show ? '隐藏令牌' : '显示令牌');
       });
     }
 
@@ -485,10 +492,11 @@
   }
 
   function init() {
-    if (!GH()) return;
-    injectAskStyle();
-    initTokenWidget();
-    bindButtons();
+    /* 令牌可视化只依赖 DOM，不依赖 LyraGitHub —— 先跑，保证总能生效 */
+    try { injectAskStyle(); } catch (e) {}
+    try { initTokenWidget(); } catch (e) { console.warn('[Lyra] 令牌组件初始化失败', e); }
+    if (!GH()) { console.warn('[Lyra] LyraGitHub 未加载，仓库同步按钮不接管'); return; }
+    try { bindButtons(); } catch (e) { console.warn('[Lyra] 同步按钮绑定失败', e); }
     window.__lyraFillGithubForm = fillForm;
   }
 
