@@ -97,6 +97,8 @@ window.addEventListener('unhandledrejection', (e) => showCrash('异步出错：'
 
 function openDB() {
   return new Promise((res, rej) => {
+    let settled = false;
+    const finish = (fn, v) => { if (!settled) { settled = true; fn(v); } };
     const r = indexedDB.open(DB_NAME, DB_VER);
     r.onupgradeneeded = (e) => {
       const d = e.target.result;
@@ -112,8 +114,15 @@ function openDB() {
       if (!d.objectStoreNames.contains('meta')) d.createObjectStore('meta', { keyPath: 'key' });
       if (!d.objectStoreNames.contains('groups')) d.createObjectStore('groups', { keyPath: 'id' });
     };
-    r.onsuccess = () => res(r.result);
-    r.onerror = () => rej(r.error);
+    r.onsuccess = () => finish(res, r.result);
+    r.onerror = () => finish(rej, r.error);
+    /* 被其他标签页占用时不能一直挂着，否则整个 boot 卡死、按钮全不响应 */
+    r.onblocked = () => {
+      console.warn('[Lyra] IndexedDB 被其他标签页占用，请关闭其他 Lyra 页面后刷新');
+    };
+    setTimeout(() => {
+      if (!settled) finish(rej, new Error('数据库打开超时：请关闭其他 Lyra 标签页后刷新'));
+    }, 8000);
   });
 }
 
@@ -3686,9 +3695,16 @@ async function importRemoteWorkToDesk(w) {
 }
 
 (async function boot() {
-  state.db = await openDB();
+  /* 先绑事件：即使数据库打不开，按钮也要能响应并给出提示 */
   applyUI();
   bind();
+  try {
+    state.db = await openDB();
+  } catch (e) {
+    console.error('[Lyra] 数据库打开失败:', e);
+    toast('本地数据库打开失败：请关闭其他 Lyra 标签页后刷新');
+    return;
+  }
   await loadWorks();
   await loadGroups();
   await seedIfEmpty();
