@@ -527,15 +527,14 @@ let autoPushTimer = null;
 let autoPushBusy = false;
 
 function scheduleAutoPush() {
-  /* 已经登录云账号 → 云备份优先，GitHub 保持手动 */
-  if (window.LyraCloud && window.LyraCloud.user) return;
   const cfg = syncCfg();
   if (!cfg.repo || !cfg.token) return;
+  /* 登录云账号时，由 cloud.js 在云端备份成功后统一调度 GitHub 推送，
+     这里不再重复排期，避免同一次改动推两次 */
+  if (window.LyraCloud && window.LyraCloud.user) return;
   clearTimeout(autoPushTimer);
   autoPushTimer = setTimeout(async () => {
     if (autoPushBusy || state.syncBusy) return;
-    /* 再次确认此刻仍无云账号 */
-    if (window.LyraCloud && window.LyraCloud.user) return;
     autoPushBusy = true;
     try {
       await gitPush();
@@ -546,6 +545,8 @@ function scheduleAutoPush() {
     }
   }, 30000); /* 停手 30 秒推一次，避免 commit 太密 */
 }
+/* 供 cloud.js 在云端备份成功后复用（双向同步） */
+window.__lyraGitPush = gitPush;
 /* 版本检测（ver-check.js）刷新前调这里安全落盘 */
 window.__lyraFlush = flush;
 
@@ -2218,7 +2219,7 @@ function openSync() {
       modeNote.hidden = false;
       modeNote.dataset.kind = logged ? 'info' : 'ok';
       modeNote.textContent = logged
-        ? '已登录云账号：写完会自动上云；这里需要手动点「推送」才会更新 GitHub。'
+        ? '已登录云账号：写完 1.5 秒上云，30 秒后同步到这个仓库（可在右侧关掉 GitHub 推送）。'
         : '未登录云账号：写完 30 秒后会自动推送到这个仓库。';
     } else {
       modeNote.hidden = true;
@@ -2462,6 +2463,12 @@ async function gitPush(parentSha) {
   try {
     const head = parentSha ? { sha: parentSha } : await window.LyraGitHub.headSha();
     if (!parentSha && cfg.lastSha && cfg.lastSha !== head.sha) {
+      /* 自动推送不打扰用户：记录一下，等下次手动推再说 */
+      if (window.__lyraAutoPush) {
+        state.syncBusy = false;
+        syncStatus('远端有新提交，待手动推送');
+        return;
+      }
       const pick = await askConflict(
         '远端在你上次同步之后又有了新提交',
         `本机记录：${cfg.lastSha.slice(0, 7)}　远端当前：${head.sha.slice(0, 7)}。`

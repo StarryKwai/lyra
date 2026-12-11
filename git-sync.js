@@ -385,7 +385,7 @@
     el.hidden = false;
     if (logged) {
       el.dataset.kind = 'info';
-      el.textContent = '已登录云账号：写完会自动上云；这里需要手动点「推送」才会更新 GitHub。';
+      el.textContent = '已登录云账号：写完 1.5 秒上云，30 秒后同步到这个仓库（可在右侧关掉 GitHub 推送）。';
     } else {
       el.dataset.kind = 'ok';
       el.textContent = '未登录云账号：写完 30 秒后会自动推送到这个仓库。';

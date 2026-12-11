@@ -124,11 +124,53 @@
       lastSyncAt = Date.now();
       localStorage.setItem('lyra/last-sync', String(lastSyncAt));
       setSyncState('synced');
+      /* 双向保持一致：云端备份成功后，顺带排一次 GitHub 推送 */
+      scheduleGithubPush();
     } catch (e) {
       console.warn('自动云备份失败:', e);
       setSyncState('error', e);
     } finally {
       autoBackupRunning = false;
+    }
+  }
+
+  /* ---- 云端与 GitHub 双向保持一致 ----
+     云端备份快（1.5 秒），GitHub 慢（4 次 API），所以两者分开防抖：
+     GitHub 侧等 30 秒，避免每敲几个字就产生一个 commit。
+     任一方失败都不影响另一方。 */
+  let githubPushTimer = null;
+  let githubPushRunning = false;
+
+  function scheduleGithubPush() {
+    if (localStorage.getItem('lyra/auto-push-github') === 'off') return;
+    let cfg = {};
+    try { cfg = JSON.parse(localStorage.getItem('lyra/github') || '{}'); } catch (e) { cfg = {}; }
+    if (!cfg.repo || !cfg.token) return;   /* 没绑仓库或没令牌，跳过 */
+    clearTimeout(githubPushTimer);
+    githubPushTimer = setTimeout(runGithubPush, 30000);
+  }
+
+  async function runGithubPush() {
+    if (githubPushRunning) return;
+    githubPushRunning = true;
+    /* 自动推送遇到冲突时静默跳过，不弹框打扰 */
+    window.__lyraAutoPush = true;
+    try {
+      /* 写作台有 app.js 的 gitPush：直接复用它（含冲突检测、推送前快照）
+         注意：gitPush(parentSha) 第一个参数是父提交 SHA，这里不传 */
+      if (typeof window.__lyraGitPush === 'function') {
+        await window.__lyraGitPush();
+        console.log('[Lyra] GitHub 自动推送完成');
+      } else if (window.LyraGitSync && typeof window.LyraGitSync.push === 'function') {
+        /* 非写作台页面用 git-sync 的轻量实现 */
+        await window.LyraGitSync.push();
+        console.log('[Lyra] GitHub 自动推送完成（轻量）');
+      }
+    } catch (e) {
+      console.warn('[Lyra] GitHub 自动推送失败（不影响云端备份）:', e && e.message);
+    } finally {
+      githubPushRunning = false;
+      window.__lyraAutoPush = false;
     }
   }
 
@@ -362,6 +404,7 @@
       const email = currentUser.email || '已登录';
       const nickname = currentUser.nickname || currentUser.name || '';
       const autoOn = localStorage.getItem('lyra/auto-backup') !== 'off';
+      const autoPushOn = localStorage.getItem('lyra/auto-push-github') !== 'off';
       el.innerHTML = `
         <div class="cloud-user">
           <span class="cloud-avatar">${(nickname || email || '✓').charAt(0).toUpperCase()}</span>
@@ -373,6 +416,10 @@
         <label class="cloud-auto">
           <input type="checkbox" class="cloud-auto-check" ${autoOn ? 'checked' : ''}>
           <span>自动云备份（写完自动同步）</span>
+        </label>
+        <label class="cloud-auto">
+          <input type="checkbox" class="cloud-auto-push" ${autoPushOn ? 'checked' : ''}>
+          <span>同步时也推送 GitHub（两边保持一致）</span>
         </label>
         <div class="cloud-sync-info">${lastSyncAt ? '上次同步：' + new Date(lastSyncAt).toLocaleString('zh-CN', {month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}) : '尚未同步过'}</div>
         <div class="cloud-btns cloud-actions">
@@ -390,6 +437,23 @@
           localStorage.setItem('lyra/auto-backup', 'off');
         }
       });
+      /* GitHub 同步开关 */
+      const pushChk = el.querySelector('.cloud-auto-push');
+      if (pushChk) {
+        /* 没绑仓库时禁用并说明 */
+        let ghCfg = {};
+        try { ghCfg = JSON.parse(localStorage.getItem('lyra/github') || '{}'); } catch (err) {}
+        if (!ghCfg.repo) {
+          pushChk.disabled = true;
+          pushChk.checked = false;
+          const lbl = pushChk.parentElement.querySelector('span');
+          if (lbl) lbl.textContent = '推送 GitHub（先在左边绑定仓库）';
+        }
+        pushChk.addEventListener('change', (e) => {
+          if (e.target.checked) localStorage.removeItem('lyra/auto-push-github');
+          else localStorage.setItem('lyra/auto-push-github', 'off');
+        });
+      }
       el.querySelector('[data-action="backup"]').addEventListener('click', async () => {
         const s = el.querySelector('.cloud-status');
         s.textContent = '正在备份…';
