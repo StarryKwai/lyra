@@ -272,16 +272,65 @@
     if (!cfg.token) throw new Error('推送需要 GitHub 令牌，请先填入');
     setStatus('读取本地…');
     const { files, prefix } = await collectFiles();
-    setStatus('上传中…');
     const head = await GH().headSha();
     const tree = await GH().treeOf(head.sha);
     const mine = new Set(files.map((f) => f.path));
-    const deletes = tree
+
+    /* 云端有、本地没有的文稿 */
+    const onlyRemote = tree
       .filter((t) => t.type === 'blob' && t.path.startsWith(prefix + '/works/') && t.path.endsWith('.md') && !mine.has(t.path))
       .map((t) => t.path);
-    const res = await GH().commit(files, deletes, `Lyra 备份 ${new Date().toLocaleString('zh-CN')} · ${files.length} 个文件`, { parentSha: head.sha });
+
+    /* 只增不删：绝不因为本地少了几篇就把云端清空 */
+    if (onlyRemote.length) {
+      const localCount = files.filter((f) => f.path.startsWith(prefix + '/works/') && f.path.endsWith('.md')).length;
+      const names = onlyRemote.map((p) => p.replace(prefix + '/works/', '')).slice(0, 4).join('、');
+      const more = onlyRemote.length > 4 ? ` 等 ${onlyRemote.length} 篇` : '';
+      const ok = await ask(
+        '云端有本地没有的文稿',
+        `本地 ${localCount} 篇，云端多出 ${onlyRemote.length} 篇：${names}${more}。\n\n继续只会把本地改动推上去，云端多出的稿件原样保留。`,
+        '仅上传，保留云端',
+        false
+      );
+      if (!ok) { setStatus('已取消推送'); return null; }
+    }
+
+    /* library.json 合并：云端独有作品不能被本地索引覆盖 */
+    if (onlyRemote.length) {
+      try {
+        const libEntry = tree.find(t => t.type === 'blob' && t.path === `${prefix}/library.json`);
+        const localLibEntry = files.find(f => f.path === `${prefix}/library.json`);
+        if (libEntry && localLibEntry) {
+          const remoteLib = JSON.parse(await GH().readBlob(libEntry.sha));
+          const localLib = JSON.parse(localLibEntry.content);
+          if (Array.isArray(remoteLib.works)) {
+            const localIds = new Set((localLib.works || []).map(w => w.id));
+            const localSlugs = new Set((localLib.works || []).map(w => w.slug));
+            const keepWorks = (remoteLib.works || []).filter(w => !localIds.has(w.id) && !localSlugs.has(w.slug));
+            if (keepWorks.length) {
+              const keepIds = new Set(keepWorks.map(w => w.id));
+              const keepBlocks = (remoteLib.blocks || []).filter(b => keepIds.has(b.workId));
+              localLibEntry.content = JSON.stringify({
+                ...localLib,
+                works: [...(localLib.works || []), ...keepWorks],
+                blocks: [...(localLib.blocks || []), ...keepBlocks],
+                exportedAt: new Date().toISOString(),
+                mergedFromRemote: keepWorks.length,
+              }, null, 2);
+              setStatus('合并云端索引…');
+            }
+          }
+        }
+      } catch (e) {
+        console.warn('[Lyra] library.json 合并失败:', e && e.message);
+      }
+    }
+
+    setStatus('上传中…');
+    /* deletes 恒为空：不自动删除任何远端文件 */
+    const res = await GH().commit(files, [], `Lyra 备份 ${new Date().toLocaleString('zh-CN')} · ${files.length} 个文件`, { parentSha: head.sha });
     GH().cfgSet({ lastSha: res.sha, lastAt: Date.now() });
-    setStatus(`✅ 已推送 ${res.files} 个文件${res.deletes ? '，删除 ' + res.deletes + ' 个' : ''} · 提交 ${res.sha.slice(0, 7)}`, 'ok');
+    setStatus(`✅ 已推送 ${res.files} 个文件${onlyRemote.length ? '，云端多出的 ' + onlyRemote.length + ' 篇已保留' : ''} · 提交 ${res.sha.slice(0, 7)}`, 'ok');
     return res;
   }
 

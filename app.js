@@ -2375,6 +2375,16 @@ function askConflict(title, text) {
   });
 }
 
+/* 合并两份分类列表：按名字去重，本地优先 */
+function mergeGroups(localGroups, remoteGroups) {
+  const out = [...localGroups];
+  const names = new Set(localGroups.map((g) => g.name));
+  (remoteGroups || []).forEach((g) => {
+    if (!names.has(g.name)) { out.push(g); names.add(g.name); }
+  });
+  return out;
+}
+
 async function collectSyncFiles() {
   await flush();
   const cfg = syncCfg();
@@ -2397,8 +2407,7 @@ async function collectSyncFiles() {
       null,
       2
     ),
-  });
-  return { files, prefix };
+  });  return { files, prefix };
 }
 
 async function gitTest() {
@@ -2481,9 +2490,64 @@ async function gitPush(parentSha) {
     const { files, prefix } = await collectSyncFiles();
     const tree = await window.LyraGitHub.treeOf(head.sha);
     const mine = new Set(files.map((f) => f.path));
-    const deletes = tree
+
+    /* 云端有、本地没有的文稿 */
+    const onlyRemote = tree
       .filter((t) => t.type === 'blob' && t.path.startsWith(prefix + '/works/') && t.path.endsWith('.md') && !mine.has(t.path))
       .map((t) => t.path);
+
+    /* 默认「只增不删」：备份工具不该因为本地少了几篇就把云端清空。
+       真要删，由用户明确点头才做。 */
+    let deletes = [];    if (onlyRemote.length) {
+      const localCount = files.filter((f) => f.path.startsWith(prefix + '/works/') && f.path.endsWith('.md')).length;
+      const names = onlyRemote.map((p) => p.replace(prefix + '/works/', '')).slice(0, 5).join('、');
+      const more = onlyRemote.length > 5 ? ` 等 ${onlyRemote.length} 篇` : '';
+      /* 只有本地一篇都没有时，才可能是「想清空」，仍然要问 */
+      const want = await askConfirm({
+        title: '云端有本地没有的文稿',
+        text: `本地 ${localCount} 篇，云端多出 ${onlyRemote.length} 篇：${names}${more}。\n\n`
+          + '点「仅上传」= 只把本地改动推上去，云端多出的稿件原样保留。\n'
+          + '点「取消」= 什么都不做。\n\n'
+          + '（如确实想删云端的稿，请去 GitHub 网页操作，或先「拉取」到本地再整库覆盖。）',
+        ok: '仅上传，保留云端',
+        danger: false,
+      });
+      if (!want) { syncStatus('已取消推送'); return; }
+      /* deletes 保持为空：绝不自动删除远端文件 */
+    }
+
+    /* library.json 也要合并：云端独有的作品不能被本地索引覆盖掉 */
+    if (onlyRemote.length) {
+      try {
+        const libEntry = tree.find((t) => t.type === 'blob' && t.path === `${prefix}/library.json`);
+        if (libEntry) {
+          const remoteLib = JSON.parse(await window.LyraGitHub.readBlob(libEntry.sha));
+          const localLibEntry = files.find((f) => f.path === `${prefix}/library.json`);
+          if (localLibEntry && Array.isArray(remoteLib.works)) {
+            const localLib = JSON.parse(localLibEntry.content);
+            const localIds = new Set((localLib.works || []).map((w) => w.id));
+            const localSlugs = new Set((localLib.works || []).map((w) => w.slug));
+            const keepWorks = (remoteLib.works || []).filter((w) => !localIds.has(w.id) && !localSlugs.has(w.slug));
+            if (keepWorks.length) {
+              const keepIds = new Set(keepWorks.map((w) => w.id));
+              const keepBlocks = (remoteLib.blocks || []).filter((b) => keepIds.has(b.workId));
+              const merged = {
+                ...localLib,
+                works: [...(localLib.works || []), ...keepWorks],
+                blocks: [...(localLib.blocks || []), ...keepBlocks],
+                groups: mergeGroups(localLib.groups || [], remoteLib.groups || []),
+                exportedAt: new Date().toISOString(),
+                mergedFromRemote: keepWorks.length,
+              };
+              localLibEntry.content = JSON.stringify(merged, null, 2);
+              syncStatus('合并云端索引…', `索引合并：本地 ${localLib.works.length} 篇 + 云端独有 ${keepWorks.length} 篇`);
+            }
+          }
+        }
+      } catch (e) {
+        console.warn('[Lyra] library.json 合并失败，改为覆盖:', e && e.message);
+      }
+    }
 
     syncStatus('上传中…');
     const res = await window.LyraGitHub.commit(
@@ -2493,7 +2557,7 @@ async function gitPush(parentSha) {
       { parentSha: head.sha }
     );
     window.LyraGitHub.cfgSet({ lastSha: res.sha, lastAt: Date.now() });
-    syncStatus('已推送 ' + timeLabel(Date.now()), `已推送 ${res.files} 个文件${res.deletes ? '，删掉 ' + res.deletes + ' 个远端多余文件' : ''}。提交 ${res.sha.slice(0, 7)}。`);
+    syncStatus('已推送 ' + timeLabel(Date.now()), `已推送 ${res.files} 个文件${res.deletes ? '，删掉 ' + res.deletes + ' 个远端多余文件' : '，云端多出的稿件已保留'}。提交 ${res.sha.slice(0, 7)}。`);
     toast('已推送到 GitHub');
   } catch (e) {
     syncStatus('推送失败');
