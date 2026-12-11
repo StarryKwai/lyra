@@ -534,13 +534,14 @@
     document.addEventListener('click', (e) => {
       const syncModal = $('#syncModal');
       if (!syncModal || syncModal.hidden) return;
-      /* 点击关闭按钮，或点击遮罩空白处 → 关闭 */
+      /* 只有点 × 才关闭；点遮罩空白处不关 */
       const closeBtn = e.target.closest('[data-sync-close]');
-      if (closeBtn || e.target === syncModal) {
+      if (closeBtn) {
         e.preventDefault();
         syncModal.hidden = true;
       }
     });
+    /* 阻止弹窗容器的点击冒泡到遮罩（避免误触） */
   }
 
   /* ---- 标签页切换 + 仓库信息回显 ---- */

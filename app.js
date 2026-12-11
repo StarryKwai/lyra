@@ -2360,31 +2360,45 @@ async function collectSyncFiles() {
 }
 
 async function gitTest() {
+  const btn = $('#btnSyncTest');
+  const preset = btn ? btn.textContent : '';
+  if (btn) { btn.disabled = true; btn.textContent = '测试中…'; }
+  const ms = $('#syncModalStatus');
+  /* 立即给出可见反馈，避免「点了没反应」 */
+  if (ms) { ms.hidden = false; ms.dataset.kind = 'info'; ms.textContent = '正在连接 GitHub…'; }
   try {
     saveSyncCfg(true);
     syncStatus('测试中…');
-    const r = await window.LyraGitHub.test();
+    console.log('[Lyra] 测试连接开始，仓库 =', syncCfg().repo, '有令牌 =', !!syncCfg().token);
+    const r = await Promise.race([
+      window.LyraGitHub.test(),
+      new Promise((_, rej) => setTimeout(() => rej(new Error('请求超时（15 秒）。GitHub 可能被网络限制，请稍后重试。')), 15000)),
+    ]);
     if (r.branch && r.branch !== syncCfg().branch) {
       window.LyraGitHub.cfgSet({ branch: r.branch });
       fillSyncForm();
     }
     syncStatus('连接正常', `仓库 ${r.repo}${r.private ? '（私有）' : ''} · 分支 ${r.branch} · 远端 ${r.sha.slice(0, 7)}`);
+    if (ms) { ms.hidden = false; ms.dataset.kind = 'ok'; ms.textContent = `✅ 连接正常 · ${r.repo}${r.private ? '（私有）' : ''} · 分支 ${r.branch} · 远端 ${r.sha.slice(0, 7)}`; }
     toast('连接正常：' + r.repo);
   } catch (e) {
     const msg = String(e.message || e);
+    console.error('[Lyra] 测试连接失败:', e);
     let friendly = msg;
     if (/404|Not Found/.test(msg)) {
       const c = syncCfg();
-      friendly = `找不到仓库「${c.repo}」。请检查：仓库名是否拼对（owner/repo）、令牌是否有该仓库的 Contents 读写权限。`;
+      friendly = `找不到仓库「${c.repo}」或令牌无权访问。请检查：① 仓库名是否精确为 owner/repo（区分大小写）；② 令牌的 Repository access 是否勾了该仓库；③ Contents 权限是否 Read and write。`;
     } else if (/401|Bad credentials/.test(msg)) {
       friendly = '令牌无效或已过期，请重新生成 GitHub token。';
     } else if (/403/.test(msg)) {
       friendly = '权限不足：令牌需要 Contents → Read and write 权限。';
+    } else if (/Failed to fetch|NetworkError/.test(msg)) {
+      friendly = '网络连接失败，无法访问 GitHub。请检查网络或稍后重试。';
     }
     syncStatus('连接失败', friendly);
-    /* 弹窗里直接显示，不再额外弹确认框 */
-    const ms = $('#syncModalStatus');
     if (ms) { ms.hidden = false; ms.dataset.kind = 'fail'; ms.textContent = '❌ ' + friendly; }
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = preset; }
   }
 }
 
@@ -3349,12 +3363,8 @@ function bind() {
 
   const syncToggle = $('#syncToggle');
   if (syncToggle) syncToggle.addEventListener('click', openSync);
+  /* 只有点 × 才关闭；点遮罩空白处不关（用户要求） */
   document.querySelectorAll('[data-sync-close]').forEach((b) => b.addEventListener('click', closeSync));
-  if ($('#syncModal')) {
-    $('#syncModal').addEventListener('click', (e) => {
-      if (e.target.id === 'syncModal') closeSync();
-    });
-  }
   fillSyncForm();
   if ($('#btnSyncCfg')) $('#btnSyncCfg').addEventListener('click', () => saveSyncCfg());
   if ($('#btnSyncTest')) $('#btnSyncTest').addEventListener('click', gitTest);
