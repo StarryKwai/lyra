@@ -378,8 +378,19 @@
   function setGithubFormCollapsed(collapsed) {
     const form = $('#githubForm');
     const editBtn = $('[data-edit-github]');
+    const statusEl = $('#syncModalStatus');
     if (form) form.hidden = collapsed;
     if (editBtn) editBtn.hidden = !collapsed;
+    /* 折叠时状态条显示「配置已保存」，与红色修改按钮并排 */
+    if (statusEl) {
+      if (collapsed) {
+        statusEl.hidden = false;
+        statusEl.dataset.kind = 'ok';
+        statusEl.textContent = '配置已保存';
+      } else if (statusEl.dataset.auto === '1') {
+        statusEl.hidden = true;
+      }
+    }
   }
 
   /* ---------- 令牌输入可视化：显示/隐藏 + 实时格式校验 ---------- */
@@ -494,6 +505,8 @@
       editBtn.addEventListener('click', (e) => {
         e.preventDefault();
         setGithubFormCollapsed(false);
+        const st = $('#syncModalStatus');
+        if (st) st.hidden = true;
         const inp = $('#ghRepo');
         if (inp) inp.focus();
       });

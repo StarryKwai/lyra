@@ -2202,8 +2202,14 @@ function openSync() {
   /* 已绑定 → 收起表单，只显示信息卡片 */
   const form = $('#githubForm');
   const editBtn = document.querySelector('[data-edit-github]');
+  const statusEl = $('#syncModalStatus');
   if (form) form.hidden = !!cfg.repo;
   if (editBtn) editBtn.hidden = !cfg.repo;
+  if (statusEl && cfg.repo) {
+    statusEl.hidden = false;
+    statusEl.dataset.kind = 'ok';
+    statusEl.textContent = '配置已保存';
+  }
   $('#syncModal').hidden = false;
   /* 未绑定才自动聚焦仓库输入框 */
   if (!cfg.repo && $('#ghRepo')) $('#ghRepo').focus();
@@ -3402,6 +3408,8 @@ function bind() {
       const form = $('#githubForm');
       if (form) form.hidden = false;
       editGh.hidden = true;
+      const st = $('#syncModalStatus');
+      if (st) st.hidden = true;
       if ($('#ghRepo')) $('#ghRepo').focus();
     });
   }
