@@ -51,7 +51,7 @@ try { var t = (JSON.parse(localStorage.getItem('lyra/ui') || '{}') || {}).theme;
     </p>
 
     <!-- 01 -->
-    <section class="g-sec">
+    <section class="g-sec" id="write-first">
       <div class="g-head">
         <span class="g-num">01</span>
         <h2 class="g-h">写下第一篇</h2>
@@ -75,7 +75,7 @@ try { var t = (JSON.parse(localStorage.getItem('lyra/ui') || '{}') || {}).theme;
     </section>
 
     <!-- 02 -->
-    <section class="g-sec">
+    <section class="g-sec" id="works-wall">
       <div class="g-head">
         <span class="g-num">02</span>
         <h2 class="g-h">在墙上看见它们</h2>
@@ -89,7 +89,7 @@ try { var t = (JSON.parse(localStorage.getItem('lyra/ui') || '{}') || {}).theme;
     </section>
 
     <!-- 03 -->
-    <section class="g-sec">
+    <section class="g-sec" id="where">
       <div class="g-head">
         <span class="g-num">03</span>
         <h2 class="g-h">稿子存在哪</h2>
@@ -105,7 +105,7 @@ try { var t = (JSON.parse(localStorage.getItem('lyra/ui') || '{}') || {}).theme;
     </section>
 
     <!-- 04 -->
-    <section class="g-sec">
+    <section class="g-sec" id="sync">
       <div class="g-head">
         <span class="g-num">04</span>
         <h2 class="g-h">同步：两种方式</h2>
@@ -113,28 +113,65 @@ try { var t = (JSON.parse(localStorage.getItem('lyra/ui') || '{}') || {}).theme;
 
       <p class="g-p">点顶栏任意页面的「同步」按钮，弹出同步设置。左边是<em>仓库绑定</em>，右边是<em>云账号</em>——选一种用就行，也可以都用。</p>
 
-      <h3 class="g-sub">📦 仓库绑定（GitHub）</h3>
-      <p class="g-p">把整库提交到<b>你自己的 GitHub 仓库</b>，换设备时读回来。每篇一份 <code>.md</code>，外加一份 <code>library.json</code>。</p>
-      <ol class="g-list">
-        <li>在 GitHub 创建一个仓库（公开或私有都行）。</li>
-        <li>在同步弹窗填 <code>owner/repo</code>，再填一份 fine-grained token（权限只要 <code>Contents → Read and Write</code>）。</li>
-        <li>点「测试连接」确认成功，然后「保存」。</li>
-        <li>之后点「推送」上传，「拉取」下载。别的机器也填同一个仓库就行。</li>
-      </ol>
-      <p class="g-hint">令牌只存这台设备的 localStorage，不发往别处。公开仓库只填仓库名即可拉取。</p>
+      <div class="g-note">
+        <p class="g-note-h">先弄清一件事：你的稿子归谁</p>
+        <p>Lyra 是一个<b>纯前端的工具站</b>，没有中转服务器。你的稿子从这台浏览器直接进入<b>你自己的</b> GitHub 仓库或云账号，<b>不经过 Lyra，也不经过站长</b>。</p>
+        <p class="g-note-how">换句话说：这里没有「大家的公共文库」，只有你自己的一份。每个使用者绑的是各自的仓库，互相看不见。</span></p>
+      </div>
 
-      <h3 class="g-sub">☁️ 云账号（腾讯云）</h3>
-      <p class="g-p">注册一个云账号，一键备份到云端，换设备一键恢复。</p>
+      <h3 class="g-sub" id="sync-github">📦 仓库绑定（GitHub）</h3>
+      <p class="g-p">把整库提交到<b>你自己的 GitHub 仓库</b>，换设备时读回来。每篇一份 <code>.md</code>，外加一份 <code>library.json</code>，都放在仓库的 <code>lyra/</code> 目录下，不会碰你仓库里的其他文件。</p>
+
+      <p class="g-p"><b>准备：</b>注册 GitHub 账号 → 新建一个仓库（公开或私有都行，建议私有）。</p>
+
+      <p class="g-p"><b>生成令牌：</b>这是一种只给某个仓库用的密码，比账号密码安全得多。</p>
       <ol class="g-list">
-        <li>点「同步」→ 右侧「注册」，填邮箱 + 密码（至少 6 位，含 3 种字符）。</li>
-        <li>去邮箱查收验证邮件，点确认链接。</li>
-        <li>回来登录，点「上云备份」或「从云端恢复」。</li>
+        <li>打开 <code>github.com/settings/tokens?type=beta</code>（Fine-grained tokens）。</li>
+        <li>点「Generate new token」，名称随便填（如 <code>Lyra</code>），有效期建议 90 天。</li>
+        <li><b>Repository access</b> 选 <b>Only select repositories</b>，只勾选你刚建的那个仓库。</li>
+        <li><b>Permissions → Repository permissions → Contents</b> 设为 <b>Read and write</b>。</li>
+        <li>点「Generate token」，<b>立刻复制</b>那串 <code>github_pat_...</code>（只显示这一次）。</li>
       </ol>
-      <p class="g-hint">数据存腾讯云 CloudBase，每条只对你可见。本地 IndexedDB 仍是主存储。</p>
+
+      <p class="g-p"><b>填入 Lyra：</b></p>
+      <ol class="g-list">
+        <li>点「同步」→ 左栏，仓库填 <code>你的用户名/仓库名</code>（例如 <code>zhangsan/my-notes</code>）。</li>
+        <li>分支留空（自动用仓库默认分支），目录保持 <code>lyra</code> 即可。</li>
+        <li>粘贴令牌 → 点「测试连接」，看到绿色「连接正常」就成功了。</li>
+        <li>点「保存」，再点「推送」上传。</li>
+      </ol>
+
+      <p class="g-hint">令牌只存在<b>这台设备的浏览器</b>里，不会发往任何服务器。若只想让别人读、不想给令牌，仓库设为公开后用「只读页」分享即可。</p>
+
+      <div class="g-note">
+        <p class="g-note-h">为什么只勾一个仓库</p>
+        <p>Fine-grained token 可以精确限定「只能读写这一个仓库」。万一令牌泄露，受影响面也只有一个仓库，而不是你 GitHub 里的全部内容。</p>
+      </div>
+
+      <h3 class="g-sub" id="sync-cloud">☁️ 云账号（腾讯云）</h3>
+      <p class="g-p">不想折腾 GitHub 的话，注册一个云账号更省事：写完自动备份到云端，换设备一键恢复。</p>
+      <ol class="g-list">
+        <li>点「同步」→ 右栏，选择「验证码登录」或「密码登录」。</li>
+        <li>填邮箱 → 点「获取验证码」→ 去邮箱收 6 位数字 → 填入 → 点登录。</li>
+        <li>首次登录会让你设一个昵称，随便起。</li>
+        <li>之后写完自动同步（停手约 1.5 秒），顶栏会显示「已同步 · 时间」。</li>
+      </ol>
+      <p class="g-hint">数据存在你自己的云账号下，每条记录只有你能读写。本地 IndexedDB 仍是主存储，云端只是多一层保险。</p>
+
+      <h3 class="g-sub" id="sync-diff">两种方式怎么选</h3>
+      <div class="g-table">
+        <div class="g-tr g-th"><span>对比</span><span>GitHub 仓库</span><span>云账号</span></div>
+        <div class="g-tr"><span>存的是什么</span><span>可读的 .md 文件</span><span>整库快照</span></div>
+        <div class="g-tr"><span>能看历史版本</span><span>✅ 每次提交都有记录</span><span>❌ 只存最新一份</span></div>
+        <div class="g-tr"><span>是否自动</span><span>手动点推送（可开自动）</span><span>✅ 写完自动</span></div>
+        <div class="g-tr"><span>需要准备</span><span>GitHub 账号 + 令牌</span><span>只需一个邮箱</span></div>
+        <div class="g-tr"><span>适合</span><span>想留住每一稿的人</span><span>只想不丢稿的人</span></div>
+      </div>
+      <p class="g-hint">两个都绑也可以：云账号负责自动备份，GitHub 负责留下可读的历史。同时绑定时以云账号自动备份为准，GitHub 需要手动点「推送」。</p>
     </section>
 
     <!-- 05 -->
-    <section class="g-sec">
+    <section class="g-sec" id="theme">
       <div class="g-head">
         <span class="g-num">05</span>
         <h2 class="g-h">白天与夜</h2>
@@ -144,7 +181,7 @@ try { var t = (JSON.parse(localStorage.getItem('lyra/ui') || '{}') || {}).theme;
     </section>
 
     <!-- 06 -->
-    <section class="g-sec">
+    <section class="g-sec" id="keys">
       <div class="g-head">
         <span class="g-num">06</span>
         <h2 class="g-h">几个值得先记住的键</h2>
@@ -174,6 +211,22 @@ try { var t = (JSON.parse(localStorage.getItem('lyra/ui') || '{}') || {}).theme;
 
   </article>
 
+  <aside class="g-toc" id="gToc" aria-label="页内目录">
+    <p class="g-toc-title">目录</p>
+    <nav class="g-toc-nav">
+      <a href="#write-first" data-toc="write-first">01 · 写下第一篇</a>
+      <a href="#works-wall" data-toc="works-wall">02 · 在墙上看见它们</a>
+      <a href="#where" data-toc="where">03 · 稿子存在哪</a>
+      <a href="#sync" data-toc="sync">04 · 同步：两种方式</a>
+      <a href="#sync-github" class="g-toc-sub" data-toc="sync-github">GitHub 仓库绑定</a>
+      <a href="#sync-cloud" class="g-toc-sub" data-toc="sync-cloud">云账号</a>
+      <a href="#sync-diff" class="g-toc-sub" data-toc="sync-diff">两种方式怎么选</a>
+      <a href="#theme" data-toc="theme">05 · 白天与夜</a>
+      <a href="#keys" data-toc="keys">06 · 快捷键</a>
+    </nav>
+    <button class="g-toc-top" id="gTocTop" title="回到顶部">↑</button>
+  </aside>
+
 </main>
 
 <!-- 同步弹窗 -->
@@ -189,7 +242,8 @@ try { var t = (JSON.parse(localStorage.getItem('lyra/ui') || '{}') || {}).theme;
         <span class="sync-col-icon">📦</span>
         <h3>仓库同步</h3>
       </div>
-      <p class="sync-col-desc">把整库提交到<b>你自己的</b> GitHub 仓库。</p>
+      <p class="sync-col-desc">把整库提交到<b>你自己的</b> GitHub 仓库。
+      <p class="sync-privacy">稿子从你的浏览器直接进入<b>你自己的</b>仓库，不经过 Lyra。</p></p>
       <div id="githubBound" hidden>
         <div class="cloud-user">
           <span class="cloud-avatar">📦</span>
@@ -230,5 +284,51 @@ try { var t = (JSON.parse(localStorage.getItem('lyra/ui') || '{}') || {}).theme;
 <script src="sync.js"></script>
 <script src="cloud.js"></script>
 <script src="git-sync.js"></script>
+<script>
+/* 页内目录：滚动高亮 + 平滑跳转 + 回到顶部 */
+(function () {
+  var toc = document.getElementById('gToc');
+  if (!toc) return;
+  var links = Array.prototype.slice.call(toc.querySelectorAll('a[data-toc]'));
+  var targets = links.map(function (a) {
+    return document.getElementById(a.dataset.toc);
+  }).filter(Boolean);
+  if (!targets.length) return;
+
+  var ticking = false;
+  function update() {
+    ticking = false;
+    var y = window.scrollY + 120;
+    var current = targets[0];
+    targets.forEach(function (el) {
+      if (el.offsetTop <= y) current = el;
+    });
+    links.forEach(function (a) {
+      a.classList.toggle('active', a.dataset.toc === current.id);
+    });
+  }
+  window.addEventListener('scroll', function () {
+    if (!ticking) { ticking = true; requestAnimationFrame(update); }
+  }, { passive: true });
+
+  links.forEach(function (a) {
+    a.addEventListener('click', function (e) {
+      var el = document.getElementById(a.dataset.toc);
+      if (!el) return;
+      e.preventDefault();
+      var top = el.getBoundingClientRect().top + window.scrollY - 78;
+      window.scrollTo({ top: top, behavior: 'smooth' });
+      history.replaceState(null, '', '#' + a.dataset.toc);
+    });
+  });
+
+  var topBtn = document.getElementById('gTocTop');
+  if (topBtn) topBtn.addEventListener('click', function () {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+
+  update();
+})();
+</script>
 </body>
 </html>

@@ -1516,3 +1516,16 @@ body.fullscreen #btnFull { color: var(--muted); background: var(--line-soft); bo
 .sync-modal-status[data-kind="fail"] {
   background: rgba(166,58,36,.09); color: #a63a24;
 }
+
+/* 同步弹窗：隐私说明 */
+.sync-privacy {
+  margin: -8px 0 14px;
+  padding: 7px 10px;
+  border-radius: 6px;
+  background: var(--soft);
+  font-family: var(--sans);
+  font-size: 10.5px;
+  line-height: 1.7;
+  color: var(--muted);
+}
+.sync-privacy b { color: var(--ink-dim, var(--muted)); font-weight: 500; }
