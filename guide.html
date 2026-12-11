@@ -9,12 +9,12 @@
 <link rel="icon" href="img/favicon.png">
 <script>/* 先把主题定下来再画，免得深色页闪一下浅底 */
 try { var t = (JSON.parse(localStorage.getItem('lyra/ui') || '{}') || {}).theme; if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
-<link rel="stylesheet" href="theme.css?v=20261212g">
-<link rel="stylesheet" href="nav.css?v=20261212g">
-<link rel="stylesheet" href="guide.css?v=20261212g">
-<script src="nav.js?v=20261212g" defer></script>
+<link rel="stylesheet" href="theme.css?v=20261212h">
+<link rel="stylesheet" href="nav.css?v=20261212h">
+<link rel="stylesheet" href="guide.css?v=20261212h">
+<script src="nav.js?v=20261212h" defer></script>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/misans@5.0.0/lib/Normal/MiSansVF.min.css">
-  <script src="ver-check.js?v=20261212g"></script>
+  <script src="ver-check.js?v=20261212h"></script>
 </head>
 <body>
 
@@ -213,10 +213,20 @@ try { var t = (JSON.parse(localStorage.getItem('lyra/ui') || '{}') || {}).theme;
     <section class="g-sec" id="theme">
       <div class="g-head">
         <span class="g-num">05</span>
-        <h2 class="g-h">白天与夜</h2>
+        <h2 class="g-h">主题切换</h2>
       </div>
 
-      <p class="g-p">顶栏右边那枚月亮（或太阳）切换深浅：白天是纸，夜里是星。选过的会被记住，下次打开还是那一页。</p>
+      <p class="g-p">顶栏右边那枚月亮（或太阳）用来切换配色。四套主题各有气质：</p>
+
+      <div class="g-table">
+        <div class="g-tr g-th"><span>类型</span><span>主题</span><span>适合</span></div>
+        <div class="g-tr"><span>浅色</span><span>纸墨 paper</span><span>默认。米纸底色，白天写作不刺眼</span></div>
+        <div class="g-tr"><span>浅色</span><span>晴昼 sky</span><span>明亮清爽，白纸黑字</span></div>
+        <div class="g-tr"><span>浅色</span><span>雨暮 sepia</span><span>暖黄旧纸，长时间阅读眼睛不累</span></div>
+        <div class="g-tr"><span>深色</span><span>夜阑 night</span><span>深夜写作，低亮度护眼</span></div>
+      </div>
+
+      <p class="g-hint">选过的主题会被记住，下次打开还是那一页。深浅切换不会闪白，不会打断正在写的东西。</p>
     </section>
 
     <!-- 06 -->
@@ -243,6 +253,20 @@ try { var t = (JSON.parse(localStorage.getItem('lyra/ui') || '{}') || {}).theme;
       <a class="g-alt" href="index.html#works">先看看作品 →</a>
     </div>
 
+    <!-- 建议与联系方式 -->
+    <section class="g-contact">
+      <p class="g-contact-h">建议与反馈</p>
+      <p class="g-contact-p">
+        Lyra 是一个人在做的写作台。用着哪里不顺手、想要什么功能、发现了什么问题，
+        都欢迎写信告诉我——每一条都会看。
+      </p>
+      <p class="g-contact-mail">
+        <span class="g-contact-label">邮箱</span>
+        <a href="mailto:jinkuiweiran@starrykwai.com?subject=Lyra%20%E5%BB%BA%E8%AE%AE">jinkuiweiran@starrykwai.com</a>
+      </p>
+      <p class="g-contact-tip">写邮件时可以在标题里注明「建议」或「问题」，方便我分类处理。</p>
+    </section>
+
     <footer class="site-foot">
       <span>©2024–2026 季星笺 · 记录写下的文字</span>
       <span class="foot-dim">数据都存在你自己的浏览器里</span>
@@ -260,7 +284,7 @@ try { var t = (JSON.parse(localStorage.getItem('lyra/ui') || '{}') || {}).theme;
       <a href="#sync-github" class="g-toc-sub" data-toc="sync-github">GitHub 仓库绑定</a>
       <a href="#sync-cloud" class="g-toc-sub" data-toc="sync-cloud">云账号</a>
       <a href="#sync-diff" class="g-toc-sub" data-toc="sync-diff">两种方式怎么选</a>
-      <a href="#theme" data-toc="theme">05 · 白天与夜</a>
+      <a href="#theme" data-toc="theme">05 · 主题切换</a>
       <a href="#keys" data-toc="keys">06 · 快捷键</a>
     </nav>
     <button class="g-toc-top" id="gTocTop" title="回到顶部">↑</button>
@@ -337,9 +361,9 @@ try { var t = (JSON.parse(localStorage.getItem('lyra/ui') || '{}') || {}).theme;
   </div>
 </div>
 
-<script src="sync.js?v=20261212g"></script>
-<script src="cloud.js?v=20261212g"></script>
-<script src="git-sync.js?v=20261212g"></script>
+<script src="sync.js?v=20261212h"></script>
+<script src="cloud.js?v=20261212h"></script>
+<script src="git-sync.js?v=20261212h"></script>
 <script>
 /* 页内目录：滚动高亮 + 平滑跳转 + 回到顶部 */
 (function () {

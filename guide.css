@@ -952,3 +952,54 @@ h3.g-sub { scroll-margin-top: 78px; }
     padding-top: 6px;
   }
 }
+
+/* ---------- 建议与联系方式 ---------- */
+.g-contact {
+  margin: 44px 0 0;
+  padding: 22px 24px 20px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel, var(--soft));
+}
+.g-contact-h {
+  margin: 0 0 10px;
+  font-family: var(--mono); font-size: 9.5px;
+  letter-spacing: .24em; text-transform: uppercase;
+  color: var(--muted); opacity: .7;
+}
+.g-contact-p {
+  margin: 0 0 16px;
+  font-family: var(--serif); font-size: 12.5px; line-height: 2;
+  color: var(--ink-dim, var(--ink));
+}
+.g-contact-mail {
+  margin: 0 0 10px;
+  display: flex; align-items: center; gap: 12px;
+  flex-wrap: wrap;
+}
+.g-contact-label {
+  font-family: var(--sans); font-size: 10px;
+  letter-spacing: .18em; color: var(--muted);
+  text-transform: uppercase;
+}
+.g-contact-mail a {
+  font-family: var(--mono); font-size: 12.5px;
+  color: var(--accent, #7B8CFF);
+  text-decoration: none;
+  border-bottom: 1px solid rgba(123, 140, 255, .35);
+  padding-bottom: 1px;
+  transition: border-color .18s, opacity .18s;
+  word-break: break-all;
+}
+.g-contact-mail a:hover { border-bottom-color: var(--accent, #7B8CFF); opacity: .85; }
+.g-contact-tip {
+  margin: 0;
+  font-family: var(--serif); font-size: 11px; font-style: italic;
+  color: var(--muted); opacity: .75;
+}
+
+@media (max-width: 700px) {
+  .g-contact { padding: 18px 18px 16px; margin-top: 34px; }
+  .g-contact-mail { flex-direction: column; align-items: flex-start; gap: 6px; }
+  .g-contact-mail a { font-size: 12px; }
+}
