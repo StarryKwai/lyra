@@ -2210,6 +2210,21 @@ function openSync() {
     statusEl.dataset.kind = 'ok';
     statusEl.textContent = '配置已保存';
   }
+  /* 仓库栏底部提示：与云账号的优先级关系 */
+  const modeNote = $('#syncModeNote');
+  if (modeNote) {
+    if (cfg.repo) {
+      const logged = !!(window.LyraCloud && window.LyraCloud.user);
+      modeNote.hidden = false;
+      modeNote.dataset.kind = logged ? 'info' : 'ok';
+      modeNote.textContent = logged
+        ? '已登录云账号：写完会自动上云；这里需要手动点「推送」才会更新 GitHub。'
+        : '未登录云账号：写完 30 秒后会自动推送到这个仓库。';
+    } else {
+      modeNote.hidden = true;
+      modeNote.textContent = '';
+    }
+  }
   $('#syncModal').hidden = false;
   /* 未绑定才自动聚焦仓库输入框 */
   if (!cfg.repo && $('#ghRepo')) $('#ghRepo').focus();

@@ -370,8 +370,26 @@
       const p = $('#githubRepoPath'); if (p) p.textContent = (c.branch || 'main') + (c.path ? ' / ' + c.path : '');
     }
     const ub = $('#btnUnbind'); if (ub) ub.hidden = !c.repo;
+    /* 提示：若同时登录了云账号，说明备份优先级 */
+    updateModeNote(!!c.repo);
     /* 已绑定 → 收起表单，只显示信息卡片；点「修改配置」再展开 */
     setGithubFormCollapsed(!!c.repo);
+  }
+
+  /* 仓库栏底部提示：说明与云账号同时使用时的优先级 */
+  function updateModeNote(bound) {
+    const el = $('#syncModeNote');
+    if (!el) return;
+    if (!bound) { el.hidden = true; el.textContent = ''; return; }
+    const logged = !!(window.LyraCloud && window.LyraCloud.user);
+    el.hidden = false;
+    if (logged) {
+      el.dataset.kind = 'info';
+      el.textContent = '已登录云账号：写完会自动上云；这里需要手动点「推送」才会更新 GitHub。';
+    } else {
+      el.dataset.kind = 'ok';
+      el.textContent = '未登录云账号：写完 30 秒后会自动推送到这个仓库。';
+    }
   }
 
   /* 折叠/展开仓库配置表单 */

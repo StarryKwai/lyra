@@ -861,3 +861,45 @@ h3.g-sub { scroll-margin-top: 78px; }
   .sync-danger-row .sbtn.danger-link,
   .sync-danger-row .sbtn.danger-link.subtle { font-size: 11.5px; padding: 6px 2px; }
 }
+
+/* ---------- 仓库栏底部：备份优先级提示 ---------- */
+.sync-mode-note {
+  margin: 12px 0 6px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  font-family: var(--sans);
+  font-size: 10.5px;
+  line-height: 1.7;
+  color: var(--muted);
+  background: var(--soft);
+}
+.sync-mode-note[hidden] { display: none !important; }
+.sync-mode-note[data-kind="ok"] {
+  background: rgba(46, 125, 80, .08);
+  color: #2a6b4a;
+}
+.sync-mode-note[data-kind="info"] {
+  background: rgba(123, 140, 255, .09);
+  color: #4a5ac4;
+}
+
+/* 两栏等高：内容少的栏把底部说明推到底 */
+@media (min-width: 701px) {
+  .sync-dual .sync-col {
+    display: flex;
+    flex-direction: column;
+  }
+  /* 云账号栏：把最后一段说明推到底部 */
+  .sync-dual .sync-col[data-sync-panel="cloud"] > .sync-hint:last-child {
+    margin-top: auto;
+    padding-top: 12px;
+  }
+  /* 仓库栏：底部说明也贴底 */
+  .sync-dual .sync-col[data-sync-panel="github"] > .sync-mode-note {
+    margin-bottom: 0;
+  }
+  .sync-dual .sync-col[data-sync-panel="github"] > .sync-hint:last-child {
+    margin-top: auto;
+    padding-top: 10px;
+  }
+}
