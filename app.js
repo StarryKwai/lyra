@@ -2381,9 +2381,16 @@ async function gitTest() {
   /* 立即给出可见反馈，避免「点了没反应」 */
   if (ms) { ms.hidden = false; ms.dataset.kind = 'info'; ms.textContent = '正在连接 GitHub…'; }
   try {
+    /* 直接从表单读，不依赖中间状态 */
+    const repoInput = $('#ghRepo');
+    const tokenInput = $('#ghToken');
+    const repoVal = repoInput ? repoInput.value.trim() : '';
+    console.log('[Lyra] 表单值 repo="' + repoVal + '" token长度=' + (tokenInput ? tokenInput.value.trim().length : 0));
+    if (!repoVal) throw new Error('请先在「仓库」里填 用户名/仓库名，例如 zhangsan/my-notes');
+    if (!/^[\w.-]+\/[\w.-]+$/.test(repoVal)) throw new Error('仓库格式不对，要写成 用户名/仓库名，中间只有一个斜杠');
     saveSyncCfg(true);
     syncStatus('测试中…');
-    console.log('[Lyra] 测试连接开始，仓库 =', syncCfg().repo, '有令牌 =', !!syncCfg().token);
+    console.log('[Lyra] 保存后 cfg.repo=', syncCfg().repo);
     const r = await Promise.race([
       window.LyraGitHub.test(),
       new Promise((_, rej) => setTimeout(() => rej(new Error('请求超时（15 秒）。GitHub 可能被网络限制，请稍后重试。')), 15000)),

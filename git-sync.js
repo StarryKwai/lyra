@@ -239,16 +239,37 @@
     }
   }
 
+  /* 把当前表单写回 localStorage（推送/拉取/测试前必须先做这一步） */
+  function saveForm() {
+    if (!GH()) return;
+    const val = (sel) => { const el = $(sel); return el ? el.value.trim() : ''; };
+    const repo = val('#ghRepo');
+    const branch = val('#ghBranch');
+    const path = val('#ghPath');
+    const token = val('#ghToken');
+    GH().cfgSet({
+      repo,
+      branch: branch || 'main',
+      path: (path || 'lyra').replace(/^\/+|\/+$/g, ''),
+      token,
+    });
+    return GH().cfgGet();
+  }
+
   async function test() {
+    saveForm();
+    const cfg = GH().cfgGet();
+    if (!cfg.repo) throw new Error('请先填仓库，格式如 用户名/仓库名');
     const r = await GH().test();
     setStatus(`✅ 连接正常 · ${r.repo}${r.private ? '（私有）' : ''} · 分支 ${r.branch} · 远端 ${r.sha.slice(0, 7)}`, 'ok');
     return r;
   }
 
   async function push() {
+    saveForm();
     const cfg = GH().cfgGet();
-    if (!cfg.repo) throw new Error('先填仓库 owner/repo');
-    if (!cfg.token) throw new Error('推送需要 GitHub 令牌');
+    if (!cfg.repo) throw new Error('请先填仓库，格式如 用户名/仓库名');
+    if (!cfg.token) throw new Error('推送需要 GitHub 令牌，请先填入');
     setStatus('读取本地…');
     const { files, prefix } = await collectFiles();
     setStatus('上传中…');
@@ -265,8 +286,9 @@
   }
 
   async function pull() {
+    saveForm();
     const cfg = GH().cfgGet();
-    if (!cfg.repo) throw new Error('先填仓库 owner/repo');
+    if (!cfg.repo) throw new Error('请先填仓库，格式如 用户名/仓库名');
     setStatus('读取远端…');
     const head = await GH().headSha();
     const tree = await GH().treeOf(head.sha);
@@ -419,10 +441,12 @@
 
   /* ---------- 绑定按钮（仅当写作台没有绑定时接管） ---------- */
   function bindButtons() {
-    /* 写作台有 app.js，由它绑定；这里只在没有 app.js 的页面生效 */
     /* 写作台（write.html）由 app.js 绑定全部同步按钮，这里不重复绑。
        用「页面是否存在 app.js 专属元素」判断，避免受脚本加载顺序影响 */
-    if (document.getElementById('btnSnap') || window.__lyraOpenSync) return;
+    if (document.getElementById('btnSnap') || window.__lyraOpenSync) {
+      console.log('[Lyra] 检测到 app.js，git-sync 不接管同步按钮');
+      return;
+    }
 
     const on = (sel, fn) => {
       const el = $(sel);
