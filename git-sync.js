@@ -340,6 +340,7 @@
     if ($('#ghBranch')) $('#ghBranch').value = c.branch || '';
     if ($('#ghPath')) $('#ghPath').value = c.path || 'lyra';
     if ($('#ghToken')) $('#ghToken').value = c.token || '';
+    if (typeof window.__lyraRenderToken === 'function') window.__lyraRenderToken();
     const bound = $('#githubBound');
     if (bound) {
       bound.hidden = !c.repo;
@@ -349,10 +350,72 @@
     const ub = $('#btnUnbind'); if (ub) ub.hidden = !c.repo;
   }
 
+  /* ---------- 令牌输入可视化：显示/隐藏 + 实时格式校验 ---------- */
+  function initTokenWidget() {
+    const input = $('#ghToken');
+    const hint = $('[data-token-hint]');
+    const eye = $('[data-token-eye]');
+    if (!input) return;
+
+    /* 判断令牌类型与格式 */
+    function classify(v) {
+      const t = String(v || '').trim();
+      if (!t) return { kind: 'empty', text: '', ok: null };
+      if (/^github_pat_[A-Za-z0-9_]{20,}$/.test(t)) {
+        return { kind: 'fine', text: 'Fine-grained 令牌 · 格式正确', ok: true };
+      }
+      if (/^ghp_[A-Za-z0-9]{20,}$/.test(t)) {
+        return { kind: 'classic', text: 'Classic 令牌 · 格式正确（需勾选 repo 权限）', ok: true };
+      }
+      if (/^(gho_|ghu_|ghs_|ghr_)/.test(t)) {
+        return { kind: 'wrong', text: '这是 OAuth/其他类型令牌，不能用于仓库同步', ok: false };
+      }
+      if (t.length < 20) {
+        return { kind: 'short', text: '令牌太短，可能没复制完整', ok: false };
+      }
+      return { kind: 'unknown', text: '无法识别的格式，确认是从 GitHub 复制的令牌', ok: false };
+    }
+
+    function render() {
+      const r = classify(input.value);
+      if (!hint) return;
+      if (r.kind === 'empty') { hint.hidden = true; hint.textContent = ''; hint.dataset.kind = ''; return; }
+      hint.hidden = false;
+      hint.textContent = (r.ok ? '✓ ' : '⚠ ') + r.text;
+      hint.dataset.kind = r.ok ? 'ok' : 'warn';
+    }
+
+    /* 粘贴时清理空格和换行（复制令牌常带进来） */
+    input.addEventListener('paste', (e) => {
+      const text = (e.clipboardData || window.clipboardData).getData('text') || '';
+      if (text) {
+        e.preventDefault();
+        input.value = text.replace(/\s+/g, '').trim();
+        render();
+      }
+    });
+    input.addEventListener('input', render);
+
+    /* 眼睛：切换明文 */
+    if (eye) {
+      eye.addEventListener('click', () => {
+        const show = input.type === 'password';
+        input.type = show ? 'text' : 'password';
+        eye.dataset.on = show ? '1' : '';
+        eye.setAttribute('aria-label', show ? '隐藏令牌' : '显示令牌');
+      });
+    }
+
+    render();
+    window.__lyraRenderToken = render;
+  }
+
   /* ---------- 绑定按钮（仅当写作台没有绑定时接管） ---------- */
   function bindButtons() {
     /* 写作台有 app.js，由它绑定；这里只在没有 app.js 的页面生效 */
-    if (window.__lyraOpenSync) return;
+    /* 写作台（write.html）由 app.js 绑定全部同步按钮，这里不重复绑。
+       用「页面是否存在 app.js 专属元素」判断，避免受脚本加载顺序影响 */
+    if (document.getElementById('btnSnap') || window.__lyraOpenSync) return;
 
     const on = (sel, fn) => {
       const el = $(sel);
@@ -424,6 +487,7 @@
   function init() {
     if (!GH()) return;
     injectAskStyle();
+    initTokenWidget();
     bindButtons();
     window.__lyraFillGithubForm = fillForm;
   }

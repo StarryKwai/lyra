@@ -366,7 +366,15 @@ try { var t = (JSON.parse(localStorage.getItem('lyra/ui') || '{}') || {}).theme;
       <label class="fld"><span>仓库</span><input id="ghRepo" placeholder="owner/repo" spellcheck="false"></label>
       <label class="fld"><span>分支</span><input id="ghBranch" placeholder="留空 = 仓库默认" spellcheck="false"></label>
       <label class="fld"><span>目录</span><input id="ghPath" placeholder="lyra" spellcheck="false"></label>
-      <label class="fld"><span>令牌</span><input id="ghToken" type="password" placeholder="repo 权限的 fine-grained token" spellcheck="false"></label>
+      <label class="fld fld-token"><span>令牌</span>
+        <div class="token-wrap">
+          <input id="ghToken" type="password" placeholder="github_pat_... 或 ghp_..." spellcheck="false" autocomplete="off">
+          <button type="button" class="token-eye" data-token-eye title="显示/隐藏" aria-label="显示或隐藏令牌">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="2.6"/></svg>
+          </button>
+        </div>
+      </label>
+      <p class="token-hint" data-token-hint hidden></p>
       <div class="sync-btns">
         <button class="sbtn" id="btnSyncTest">测试连接</button>
         <button class="sbtn" id="btnPush">推送</button>
@@ -422,6 +430,7 @@ try { var t = (JSON.parse(localStorage.getItem('lyra/ui') || '{}') || {}).theme;
 <script src="zip.js"></script>
 <script src="sync.js"></script>
 <script src="cloud.js"></script>
+<script src="git-sync.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

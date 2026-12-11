@@ -2260,6 +2260,7 @@ function fillSyncForm() {
   if ($('#ghBranch')) $('#ghBranch').value = c.branch || '';   // 留空 = 用仓库默认分支，别把 main 硬写进配置
   if ($('#ghPath')) $('#ghPath').value = c.path || 'lyra';
   if ($('#ghToken')) $('#ghToken').value = c.token || '';
+  if (typeof window.__lyraRenderToken === 'function') window.__lyraRenderToken();
   const short = c.lastAt ? new Date(c.lastAt).toTimeString().slice(0, 5) : '';
   if (c.lastSha) syncStatus('已同步 ' + short);
   else if (c.repo) syncStatus('待推送');
