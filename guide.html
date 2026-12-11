@@ -210,6 +210,7 @@ try { var t = (JSON.parse(localStorage.getItem('lyra/ui') || '{}') || {}).theme;
         <button class="sbtn ghostly" id="btnSyncCfg">保存</button>
         <button class="sbtn ghostly" id="btnRead">只读页</button>
       </div>
+      <div class="sync-modal-status" id="syncModalStatus" hidden></div>
       <button class="sbtn danger-link" id="btnUnbind" hidden>解绑仓库</button>
       <button class="sbtn danger-link subtle" id="btnClearCache">清除本地缓存</button>
       <p class="sync-hint">令牌只存本机 localStorage，不发往别处。</p>

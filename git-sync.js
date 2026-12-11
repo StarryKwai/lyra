@@ -241,7 +241,7 @@
 
   async function test() {
     const r = await GH().test();
-    setStatus(`✅ 连接正常：${r.repo}${r.private ? '（私有）' : ''} · 分支 ${r.branch} · 远端 ${r.sha.slice(0, 7)}`, 'ok');
+    setStatus(`✅ 连接正常 · ${r.repo}${r.private ? '（私有）' : ''} · 分支 ${r.branch} · 远端 ${r.sha.slice(0, 7)}`, 'ok');
     return r;
   }
 
