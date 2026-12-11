@@ -587,10 +587,13 @@
         btnOpen.addEventListener('click', (e) => {
           e.preventDefault();
           e.stopPropagation();
-          if (syncModal) {
+          /* 写作台有 app.js 的 openSync：直接复用，保证表单回填、解绑按钮显隐正确 */
+          if (typeof window.__lyraOpenSync === 'function') {
+            window.__lyraOpenSync();
+          } else if (syncModal) {
             syncModal.hidden = false;
-            refreshGithubBound();
           }
+          refreshGithubBound();
           renderAuthUI();
         });
       }

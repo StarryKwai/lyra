@@ -2193,6 +2193,8 @@ function openSync() {
   $('#syncModal').hidden = false;
   if ($('#ghRepo')) $('#ghRepo').focus();
 }
+/* 供 cloud.js（顶栏「同步」按钮）复用：保证从任何入口打开都回填表单 */
+window.__lyraOpenSync = openSync;
 
 /* 只读页：把当前仓库拼成一串可分享的链接。
    仓库公开时，任何人都能打开——不需要令牌、不经过我们这边。
@@ -2280,6 +2282,7 @@ function saveSyncCfg(quiet) {
 
 function unbindRepo() {
   const c = syncCfg();
+  console.log('[Lyra] 解绑仓库，当前 repo =', c.repo);
   if (!c.repo) return toast('还没有绑定仓库');
   askConfirm({
     title: '解绑仓库',
@@ -2296,6 +2299,7 @@ function unbindRepo() {
 }
 
 function clearLocalCache() {
+  console.log('[Lyra] 清除本地缓存被点击');
   askConfirm({
     title: '清除本地缓存',
     text: '将清空本机浏览器里的全部稿件、快照和设置，无法恢复。如果绑定了仓库，清空后可以「拉取」找回远端的稿子。',
