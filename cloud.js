@@ -376,11 +376,9 @@
         </label>
         <div class="cloud-sync-info">${lastSyncAt ? '上次同步：' + new Date(lastSyncAt).toLocaleString('zh-CN', {month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}) : '尚未同步过'}</div>
         <div class="cloud-mode-tip">${(function(){ try { const g = JSON.parse(localStorage.getItem('lyra/github')||'{}'); return g.repo ? '已绑 GitHub（' + g.repo + '）：改由云端自动备份，GitHub 需手动推送' : '当前仅云端自动备份'; } catch(e){ return '当前仅云端自动备份'; } })()}</div>
-        <div class="cloud-btns">
+        <div class="cloud-btns cloud-actions">
           <button class="sbtn" data-action="backup">立即备份</button>
           <button class="sbtn" data-action="restore">从云端恢复</button>
-        </div>
-        <div class="cloud-btns">
           <button class="sbtn ghostly" data-action="nickname">设置昵称</button>
           <button class="sbtn ghostly" data-action="signout">退出登录</button>
         </div>

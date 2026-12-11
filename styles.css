@@ -1574,3 +1574,36 @@ body.fullscreen #btnFull { color: var(--muted); background: var(--line-soft); bo
   .fld-token .token-wrap input { font-size: 14px; padding: 8px 10px; padding-right: 36px; }
   .token-hint { margin-left: 0; }
 }
+
+/* ---------- 云账号操作按钮：2×2 等宽等高 ---------- */
+.cloud-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.cloud-actions .sbtn {
+  width: 100%;
+  height: 34px;
+  padding: 0 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  box-sizing: border-box;
+  font-size: 12px;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+/* ---------- 已绑定时：收起表单，显示修改按钮 ---------- */
+.sync-edit-btn {
+  display: block;
+  margin: 0 auto 10px;
+  padding: 6px 14px;
+  font-size: 11px;
+}
+.github-form { display: block; }
+
+@media (max-width: 700px) {
+  .cloud-actions .sbtn { height: 36px; font-size: 12.5px; }
+}

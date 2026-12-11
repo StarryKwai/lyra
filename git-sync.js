@@ -370,6 +370,16 @@
       const p = $('#githubRepoPath'); if (p) p.textContent = (c.branch || 'main') + (c.path ? ' / ' + c.path : '');
     }
     const ub = $('#btnUnbind'); if (ub) ub.hidden = !c.repo;
+    /* 已绑定 → 收起表单，只显示信息卡片；点「修改配置」再展开 */
+    setGithubFormCollapsed(!!c.repo);
+  }
+
+  /* 折叠/展开仓库配置表单 */
+  function setGithubFormCollapsed(collapsed) {
+    const form = $('#githubForm');
+    const editBtn = $('[data-edit-github]');
+    if (form) form.hidden = collapsed;
+    if (editBtn) editBtn.hidden = !collapsed;
   }
 
   /* ---------- 令牌输入可视化：显示/隐藏 + 实时格式校验 ---------- */
@@ -478,6 +488,16 @@
     on('#btnPull', pull);
     on('#btnUnbind', unbind);
     on('#btnClearCache', clearCache);
+    /* 已绑定时点「修改配置」：展开表单 */
+    const editBtn = $('[data-edit-github]');
+    if (editBtn) {
+      editBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        setGithubFormCollapsed(false);
+        const inp = $('#ghRepo');
+        if (inp) inp.focus();
+      });
+    }
     on('#btnSyncCfg', async () => {
       const repo = ($('#ghRepo') || {}).value || '';
       const branch = ($('#ghBranch') || {}).value || '';

@@ -2195,12 +2195,18 @@ function syncCfg() {
 
 function openSync() {
   fillSyncForm();
-  /* 已绑仓库才显示「解绑」 */
   const cfg = syncCfg();
+  /* 已绑仓库才显示「解绑」 */
   const unbind = $('#btnUnbind');
   if (unbind) unbind.hidden = !cfg.repo;
+  /* 已绑定 → 收起表单，只显示信息卡片 */
+  const form = $('#githubForm');
+  const editBtn = document.querySelector('[data-edit-github]');
+  if (form) form.hidden = !!cfg.repo;
+  if (editBtn) editBtn.hidden = !cfg.repo;
   $('#syncModal').hidden = false;
-  if ($('#ghRepo')) $('#ghRepo').focus();
+  /* 未绑定才自动聚焦仓库输入框 */
+  if (!cfg.repo && $('#ghRepo')) $('#ghRepo').focus();
 }
 /* 供 cloud.js（顶栏「同步」按钮）复用：保证从任何入口打开都回填表单 */
 window.__lyraOpenSync = openSync;
@@ -3388,6 +3394,17 @@ function bind() {
   document.querySelectorAll('[data-sync-close]').forEach((b) => b.addEventListener('click', closeSync));
   fillSyncForm();
   if ($('#btnSyncCfg')) $('#btnSyncCfg').addEventListener('click', () => saveSyncCfg());
+  /* 「修改配置」：已绑定时展开表单 */
+  const editGh = document.querySelector('[data-edit-github]');
+  if (editGh) {
+    editGh.addEventListener('click', (e) => {
+      e.preventDefault();
+      const form = $('#githubForm');
+      if (form) form.hidden = false;
+      editGh.hidden = true;
+      if ($('#ghRepo')) $('#ghRepo').focus();
+    });
+  }
   if ($('#btnSyncTest')) $('#btnSyncTest').addEventListener('click', gitTest);
   if ($('#btnPush')) $('#btnPush').addEventListener('click', () => gitPush());
   if ($('#btnPull')) $('#btnPull').addEventListener('click', () => gitPull());
