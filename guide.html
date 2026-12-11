@@ -9,12 +9,12 @@
 <link rel="icon" href="img/favicon.png">
 <script>/* 先把主题定下来再画，免得深色页闪一下浅底 */
 try { var t = (JSON.parse(localStorage.getItem('lyra/ui') || '{}') || {}).theme; if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
-<link rel="stylesheet" href="theme.css?v=20261212b">
-<link rel="stylesheet" href="nav.css?v=20261212b">
-<link rel="stylesheet" href="guide.css?v=20261212b">
-<script src="nav.js?v=20261212b" defer></script>
+<link rel="stylesheet" href="theme.css?v=20261212c">
+<link rel="stylesheet" href="nav.css?v=20261212c">
+<link rel="stylesheet" href="guide.css?v=20261212c">
+<script src="nav.js?v=20261212c" defer></script>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/misans@5.0.0/lib/Normal/MiSansVF.min.css">
-  <script src="ver-check.js?v=20261212b"></script>
+  <script src="ver-check.js?v=20261212c"></script>
 </head>
 <body>
 
@@ -49,6 +49,45 @@ try { var t = (JSON.parse(localStorage.getItem('lyra/ui') || '{}') || {}).theme;
       Lyra 是一个只给自己用的写作台：字写在这里，作品挂在同一面墙上。
       这一页讲清楚——写在哪、存在哪、怎么带走、怎么同步。三分钟读完。
     </p>
+
+    <!-- 产品介绍 -->
+    <section class="g-intro">
+      <p class="g-intro-h">这是一个什么样的地方</p>
+
+      <p class="g-intro-lead">
+        Lyra 是一个<em>散文与随笔的写作台</em>——不是博客，不是笔记软件，也不是内容平台。
+        它只做一件事：让你安静地写，写完之后稿子还在你手上。
+      </p>
+
+      <div class="g-intro-grid">
+        <div class="g-intro-item">
+          <span class="g-intro-icon">✎</span>
+          <b>为长文而做</b>
+          <p>整篇连续地写，不打断。段、句、标点都按你的意思留着，没有自动纠正，没有格式确认，没有弹窗催更。</p>
+        </div>
+        <div class="g-intro-item">
+          <span class="g-intro-icon">⌂</span>
+          <b>稿子归你</b>
+          <p>存在你这台电脑的浏览器里，断网也能写。想带走随时导出成 Markdown——任何编辑器都打得开。</p>
+        </div>
+        <div class="g-intro-item">
+          <span class="g-intro-icon">✦</span>
+          <b>存在你的云里</b>
+          <p>绑上你自己的 GitHub 仓库或注册一个云账号，换设备就能接着写。稿子直接进你的仓库，不经过这里。</p>
+        </div>
+        <div class="g-intro-item">
+          <span class="g-intro-icon">◐</span>
+          <b>可以一直改</b>
+          <p>四套主题、六种字体、字号行距随手调。排版是给自己看的，不是给算法看的。</p>
+        </div>
+      </div>
+
+      <div class="g-intro-note">
+        <p><b>它不做的事，同样重要：</b>不做多人协作，不做一键发布，不做 AI 代写，不做推荐流和社交。这里没有「大家都写了什么」，只有你正在写的那一篇。</p>
+      </div>
+
+      <p class="g-intro-sign">名字取自天琴座（Lyra）——夜空里那把琴。与 StarryKwai 的星空是同一片天。</p>
+    </section>
 
     <!-- 01 -->
     <section class="g-sec" id="write-first">
@@ -293,9 +332,9 @@ try { var t = (JSON.parse(localStorage.getItem('lyra/ui') || '{}') || {}).theme;
   </div>
 </div>
 
-<script src="sync.js?v=20261212b"></script>
-<script src="cloud.js?v=20261212b"></script>
-<script src="git-sync.js?v=20261212b"></script>
+<script src="sync.js?v=20261212c"></script>
+<script src="cloud.js?v=20261212c"></script>
+<script src="git-sync.js?v=20261212c"></script>
 <script>
 /* 页内目录：滚动高亮 + 平滑跳转 + 回到顶部 */
 (function () {

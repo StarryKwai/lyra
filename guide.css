@@ -686,3 +686,71 @@ h3.g-sub { scroll-margin-top: 78px; }
 @media (max-width: 700px) {
   .cloud-actions .sbtn { height: 36px; font-size: 12.5px; }
 }
+
+/* ---------- 产品介绍 ---------- */
+.g-intro {
+  margin: 38px 0 8px;
+  padding: 26px 26px 24px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel, var(--soft));
+}
+.g-intro-h {
+  margin: 0 0 14px;
+  font-family: var(--mono); font-size: 9.5px;
+  letter-spacing: .24em; text-transform: uppercase;
+  color: var(--muted); opacity: .7;
+}
+.g-intro-lead {
+  margin: 0 0 22px;
+  font-family: var(--serif);
+  font-size: 14.5px; line-height: 2.05;
+  color: var(--ink);
+  letter-spacing: .01em;
+}
+.g-intro-lead em { font-style: normal; border-bottom: 1px solid var(--accent, #7B8CFF); padding-bottom: 1px; }
+
+.g-intro-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px 22px;
+}
+.g-intro-item b {
+  display: block; margin-bottom: 5px;
+  font-family: var(--sans); font-size: 12.5px; font-weight: 500;
+  color: var(--ink); letter-spacing: .02em;
+}
+.g-intro-item p {
+  margin: 0;
+  font-family: var(--serif); font-size: 12px; line-height: 1.95;
+  color: var(--ink-dim, var(--muted));
+}
+.g-intro-icon {
+  display: inline-block; margin-right: 5px;
+  color: var(--accent, #7B8CFF); font-size: 12px;
+}
+
+.g-intro-note {
+  margin-top: 22px; padding: 12px 14px;
+  border-radius: 8px;
+  background: var(--paper);
+  border-left: 2px solid var(--line);
+}
+.g-intro-note p {
+  margin: 0;
+  font-family: var(--serif); font-size: 12px; line-height: 1.95;
+  color: var(--muted);
+}
+.g-intro-note b { color: var(--ink-dim, var(--ink)); font-weight: 500; }
+
+.g-intro-sign {
+  margin: 18px 0 0;
+  font-family: var(--serif); font-size: 11px; font-style: italic;
+  color: var(--muted); opacity: .8; letter-spacing: .02em;
+}
+
+@media (max-width: 700px) {
+  .g-intro { padding: 20px 18px 18px; margin-top: 28px; }
+  .g-intro-grid { grid-template-columns: 1fr; gap: 16px; }
+  .g-intro-lead { font-size: 13.5px; line-height: 1.95; }
+}
