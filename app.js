@@ -2471,20 +2471,32 @@ async function gitPush(parentSha) {
   syncStatus('连接中…');
   try {
     const head = parentSha ? { sha: parentSha } : await window.LyraGitHub.headSha();
+    /* 本地记录的 baseSha 与云端 HEAD 不一致 = 云端有新提交。
+       正确做法是「基于云端最新提交做增量合并」，而不是报错或覆盖。 */
+    let rebase = false;
     if (!parentSha && cfg.lastSha && cfg.lastSha !== head.sha) {
-      /* 自动推送不打扰用户：记录一下，等下次手动推再说 */
       if (window.__lyraAutoPush) {
-        state.syncBusy = false;
-        syncStatus('远端有新提交，待手动推送');
-        return;
+        /* 自动推送：直接基于最新 HEAD 合并，不打扰 */
+        rebase = true;
+        console.log('[Lyra] 自动推送：云端有新提交，改为基于最新 HEAD 合并');
+      } else {
+        const pick = await askConflict(
+          '云端在你上次同步之后又有了新提交',
+          `本机记录：${cfg.lastSha.slice(0, 7)}　云端当前：${head.sha.slice(0, 7)}。\n\n`
+          + '· 「以本地覆盖远端」= 基于云端最新提交，把本地改动合并上去（推荐，不会丢云端内容）\n'
+          + '· 「用远端覆盖本地」= 把云端内容拉到本地，覆盖本地（本地未推送的改动会丢）\n'
+        );
+        if (pick === 'cancel') { syncStatus('已取消'); return; }
+        if (pick === 'remote') { state.syncBusy = false; await gitPull({ head: head.sha }); return; }
+        /* pick === 'local'：不再拒绝，改为基于最新 HEAD 合并 */
+        rebase = true;
       }
-      const pick = await askConflict(
-        '远端在你上次同步之后又有了新提交',
-        `本机记录：${cfg.lastSha.slice(0, 7)}　远端当前：${head.sha.slice(0, 7)}。`
-        + '可能是你在别处改过，也可能是上一次推送被中断。选一个方向，两边不会自动合并。'
-      );
-      if (pick === 'cancel') { syncStatus('已取消'); return; }
-      if (pick === 'remote') { state.syncBusy = false; await gitPull({ head: head.sha }); return; }
+    }
+
+    /* 关键修复：把 head 更新为云端最新的，避免 "Update is not a fast forward" */
+    if (rebase) {
+      head.sha = (await window.LyraGitHub.headSha()).sha;
+      syncStatus('基于最新提交合并…', `基于云端最新 ${head.sha.slice(0, 7)} 合并本地改动`);
     }
 
     const { files, prefix } = await collectSyncFiles();
@@ -2498,7 +2510,9 @@ async function gitPush(parentSha) {
 
     /* 默认「只增不删」：备份工具不该因为本地少了几篇就把云端清空。
        真要删，由用户明确点头才做。 */
-    let deletes = [];    if (onlyRemote.length) {
+    let deletes = [];
+
+    if (onlyRemote.length) {
       const localCount = files.filter((f) => f.path.startsWith(prefix + '/works/') && f.path.endsWith('.md')).length;
       const names = onlyRemote.map((p) => p.replace(prefix + '/works/', '')).slice(0, 5).join('、');
       const more = onlyRemote.length > 5 ? ` 等 ${onlyRemote.length} 篇` : '';
