@@ -154,25 +154,60 @@
     if (s) s.textContent = text;
   }
 
-  /* ---------- 通用确认（用页面上已有的 askModal 或 confirm） ---------- */
-  function ask(title, text, okText) {
+  /* ---------- 通用确认框：自建，保证所有页面同一套样式 ---------- */
+  function ask(title, text, okText, danger) {
+    /* 页面自带 askModal（写作台）就直接用 */
     const box = $('#askModal');
-    if (!box || !$('#askYes')) return Promise.resolve(window.confirm(text || title));
+    if (box && $('#askYes') && $('#askTitle')) {
+      return new Promise((res) => {
+        $('#askTitle').textContent = title || '确认';
+        if ($('#askText')) { $('#askText').textContent = text || ''; $('#askText').hidden = !text; }
+        $('#askYes').textContent = okText || '确定';
+        $('#askYes').classList.toggle('danger', !!danger);
+        box.hidden = false;
+        const done = (v) => {
+          box.hidden = true;
+          $('#askYes').onclick = null;
+          if ($('#askNo')) $('#askNo').onclick = null;
+          box.onclick = null;
+          res(v);
+        };
+        $('#askYes').onclick = () => done(true);
+        if ($('#askNo')) $('#askNo').onclick = () => done(false);
+        box.onclick = (e) => { if (e.target === box) done(false); };
+      });
+    }
+    /* 其他页面：动态创建一个同样式的确认框 */
     return new Promise((res) => {
-      $('#askTitle').textContent = title || '确认';
-      if ($('#askText')) { $('#askText').textContent = text || ''; $('#askText').hidden = !text; }
-      $('#askYes').textContent = okText || '确定';
-      box.hidden = false;
-      const done = (v) => {
-        box.hidden = true;
-        $('#askYes').onclick = null;
-        if ($('#askNo')) $('#askNo').onclick = null;
-        box.onclick = null;
-        res(v);
+      const old = document.getElementById('lyraAskModal');
+      if (old) old.remove();
+      const wrap = document.createElement('div');
+      wrap.id = 'lyraAskModal';
+      wrap.className = 'lyra-ask';
+      wrap.innerHTML = `
+        <div class="lyra-ask-box">
+          <h3></h3>
+          <p></p>
+          <div class="lyra-ask-acts">
+            <button type="button" class="lyra-ask-no">取消</button>
+            <button type="button" class="lyra-ask-yes${danger ? ' danger' : ''}"></button>
+          </div>
+        </div>`;
+      wrap.querySelector('h3').textContent = title || '确认';
+      const p = wrap.querySelector('p');
+      p.textContent = text || '';
+      p.hidden = !text;
+      wrap.querySelector('.lyra-ask-yes').textContent = okText || '确定';
+      document.body.appendChild(wrap);
+      const done = (v) => { wrap.remove(); res(v); };
+      wrap.querySelector('.lyra-ask-yes').onclick = () => done(true);
+      wrap.querySelector('.lyra-ask-no').onclick = () => done(false);
+      wrap.onclick = (e) => { if (e.target === wrap) done(false); };
+      const onKey = (e) => {
+        if (e.key === 'Escape') { document.removeEventListener('keydown', onKey); done(false); }
+        if (e.key === 'Enter') { document.removeEventListener('keydown', onKey); done(true); }
       };
-      $('#askYes').onclick = () => done(true);
-      if ($('#askNo')) $('#askNo').onclick = () => done(false);
-      box.onclick = (e) => { if (e.target === box) done(false); };
+      document.addEventListener('keydown', onKey);
     });
   }
 
@@ -254,7 +289,7 @@
     }
 
     const n = (payload.works || []).filter((w) => !w.deletedAt).length;
-    const ok = await ask('用远端覆盖本机', `远端有 ${n} 篇作品，提交 ${head.sha.slice(0, 7)}。本机现有的作品、分类与快照都会被替换。建议先导出一份备份。`, '覆盖本机');
+    const ok = await ask('用远端覆盖本机', `远端有 ${n} 篇作品，提交 ${head.sha.slice(0, 7)}。本机现有的作品、分类与快照都会被替换。建议先导出一份备份。`, '覆盖本机', true);
     if (!ok) { setStatus('已取消'); return; }
 
     const db = await openDB();
@@ -273,7 +308,7 @@
   async function unbind() {
     const cfg = GH().cfgGet();
     if (!cfg.repo) { setStatus('还没有绑定仓库', 'fail'); return; }
-    const ok = await ask('解绑仓库', `将清除本机的同步配置（${cfg.repo}）。本机作品不会丢失，只是断开与 GitHub 的连接。`, '解绑');
+    const ok = await ask('解绑仓库', `将清除本机的同步配置（${cfg.repo}）。本机作品不会丢失，只是断开与 GitHub 的连接。`, '解绑', true);
     if (!ok) return;
     GH().cfgSet({ repo: '', branch: '', path: 'lyra', token: '', lastSha: '' });
     const ghRepo = $('#ghRepo'); if (ghRepo) ghRepo.value = '';
@@ -285,7 +320,7 @@
   }
 
   async function clearCache() {
-    const ok = await ask('清除本地缓存', '将清空本机浏览器里的全部稿件、快照和设置，无法恢复。如果绑定了仓库，清空后可以「拉取」找回远端的稿子。', '清空');
+    const ok = await ask('清除本地缓存', '将清空本机浏览器里的全部稿件、快照和设置，无法恢复。如果绑定了仓库，清空后可以「拉取」找回远端的稿子。', '清空', true);
     if (!ok) return;
     const del = indexedDB.deleteDatabase(DB_NAME);
     del.onsuccess = () => {
@@ -366,8 +401,29 @@
     });
   }
 
+  /* 确认框样式：只在需要时注入一次 */
+  function injectAskStyle() {
+    if (document.getElementById('lyra-ask-style')) return;
+    const st = document.createElement('style');
+    st.id = 'lyra-ask-style';
+    st.textContent = `
+.lyra-ask{position:fixed;inset:0;z-index:9999;background:rgba(20,18,16,.28);display:grid;place-items:center;padding:20px;}
+.lyra-ask-box{width:380px;max-width:100%;background:var(--paper,#FBF9F4);border:1px solid var(--line,rgba(38,34,30,.14));border-radius:12px;padding:18px 20px 16px;box-shadow:0 24px 60px rgba(0,0,0,.2);box-sizing:border-box;}
+.lyra-ask-box h3{margin:0 0 8px;font-size:13.5px;font-weight:500;letter-spacing:.04em;color:var(--ink,#2b2723);}
+.lyra-ask-box p{margin:0 0 16px;font-size:12px;line-height:1.9;color:var(--muted,#7d7770);white-space:pre-wrap;}
+.lyra-ask-acts{display:flex;justify-content:flex-end;gap:8px;}
+.lyra-ask-acts button{min-width:76px;padding:7px 14px;border:1px solid var(--line,rgba(38,34,30,.16));border-radius:6px;background:var(--paper,#FBF9F4);color:var(--ink,#2b2723);font-size:12px;cursor:pointer;font-family:inherit;transition:all .15s;}
+.lyra-ask-acts button:hover{border-color:var(--accent,#7B8CFF);color:var(--accent,#7B8CFF);}
+.lyra-ask-acts .lyra-ask-yes{background:var(--ink,#2b2723);color:var(--paper,#FBF9F4);border-color:var(--ink,#2b2723);}
+.lyra-ask-acts .lyra-ask-yes:hover{opacity:.88;color:var(--paper,#FBF9F4);}
+.lyra-ask-acts .lyra-ask-yes.danger{background:#a63a24;border-color:#a63a24;}
+.lyra-ask-acts .lyra-ask-yes.danger:hover{opacity:.9;color:#fff;}`;
+    document.head.appendChild(st);
+  }
+
   function init() {
     if (!GH()) return;
+    injectAskStyle();
     bindButtons();
     window.__lyraFillGithubForm = fillForm;
   }
