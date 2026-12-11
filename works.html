@@ -9,12 +9,12 @@
 <link rel="icon" href="img/favicon.png">
 <script>/* 先把主题定下来再画，免得深色页闪一下浅底 */
 try { var t = (JSON.parse(localStorage.getItem('lyra/ui') || '{}') || {}).theme; if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
-<link rel="stylesheet" href="theme.css?v=20261212f">
-<link rel="stylesheet" href="nav.css?v=20261212f">
-<link rel="stylesheet" href="landing.css?v=20261212f">
-<script src="nav.js?v=20261212f" defer></script>
+<link rel="stylesheet" href="theme.css?v=20261212g">
+<link rel="stylesheet" href="nav.css?v=20261212g">
+<link rel="stylesheet" href="landing.css?v=20261212g">
+<script src="nav.js?v=20261212g" defer></script>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/misans@5.0.0/lib/Normal/MiSansVF.min.css">
-  <script src="ver-check.js?v=20261212f"></script>
+  <script src="ver-check.js?v=20261212g"></script>
 </head>
 <body>
 
@@ -79,10 +79,10 @@ try { var t = (JSON.parse(localStorage.getItem('lyra/ui') || '{}') || {}).theme;
 
 </main>
 
-<script src="landing.js?v=20261212f"></script>
-<script src="sync.js?v=20261212f"></script>
-<script src="cloud.js?v=20261212f"></script>
-<script src="git-sync.js?v=20261212f"></script>
+<script src="landing.js?v=20261212g"></script>
+<script src="sync.js?v=20261212g"></script>
+<script src="cloud.js?v=20261212g"></script>
+<script src="git-sync.js?v=20261212g"></script>
 
 <!-- 同步弹窗（所有页面统一入口） -->
 <div class="sync-modal" id="syncModal" hidden>
@@ -134,11 +134,11 @@ try { var t = (JSON.parse(localStorage.getItem('lyra/ui') || '{}') || {}).theme;
         <div class="sync-modal-status" id="syncModalStatus" hidden></div>
         <button class="sbtn sync-edit-btn" data-edit-github hidden>修改配置</button>
       </div>
-      <div class="sync-danger-row">
-        <button class="sbtn danger-link" id="btnUnbind" hidden>解绑仓库</button>
+            <p class="sync-mode-note" id="syncModeNote" hidden></p>
+      <div class="sync-bottom-actions">
+        <button class="sbtn danger-link sync-unbind-line" id="btnUnbind" hidden>解绑仓库</button>
         <button class="sbtn danger-link subtle" id="btnClearCache">清除本地缓存</button>
       </div>
-            <p class="sync-mode-note" id="syncModeNote" hidden></p>
 <p class="sync-hint">令牌只存本机 localStorage，不发往别处。</p>
     </div>
     <div class="sync-col" data-sync-panel="cloud" hidden>
