@@ -154,7 +154,52 @@
     }
   }
 
-  /* ---- 登录 / 注册 / 登出（CloudBase 鉴权 v2 API） ---- */
+  /* ---- 验证码发送频率限制（防脚本刷邮件、保护 SMTP 配额） ---- */
+  const RATE = {
+    COOLDOWN: 60 * 1000,        // 同一邮箱 60 秒内只能发一次
+    DAILY_MAX: 10,              // 同一邮箱 24 小时内最多 10 次
+    GLOBAL_DAILY: 30,           // 本设备 24 小时内总共最多 30 次
+  };
+
+  function readSendLog() {
+    try {
+      const raw = JSON.parse(localStorage.getItem('lyra/code-send') || '[]');
+      /* 只保留 24 小时内的记录 */
+      const since = Date.now() - 24 * 3600 * 1000;
+      return Array.isArray(raw) ? raw.filter((r) => r.t > since) : [];
+    } catch (e) { return []; }
+  }
+
+  function saveSendLog(log) {
+    try { localStorage.setItem('lyra/code-send', JSON.stringify(log)); } catch (e) {}
+  }
+
+  /* 返回 null 表示可以发；否则返回拒绝原因 */
+  function checkSendRate(email) {
+    const log = readSendLog();
+    const key = String(email || '').toLowerCase();
+    const mine = log.filter((r) => r.e === key);
+    const last = mine.length ? Math.max(...mine.map((r) => r.t)) : 0;
+    const wait = last + RATE.COOLDOWN - Date.now();
+    if (wait > 0) {
+      return `请等 ${Math.ceil(wait / 1000)} 秒后再获取验证码`;
+    }
+    if (mine.length >= RATE.DAILY_MAX) {
+      return '这个邮箱今天获取验证码的次数已达上限，请明天再试';
+    }
+    if (log.length >= RATE.GLOBAL_DAILY) {
+      return '本设备今天获取验证码的次数已达上限，请明天再试';
+    }
+    return null;
+  }
+
+  function recordSend(email) {
+    const log = readSendLog();
+    log.push({ e: String(email || '').toLowerCase(), t: Date.now() });
+    saveSendLog(log);
+  }
+
+
   async function signIn(email, password) {
     const res = await auth.signInWithPassword({ email, password });
     if (res?.error) throw res.error;
@@ -410,6 +455,27 @@
       let verificationInfo = null;
       let signUpRes = null;
 
+      /* ---- 验证码按钮倒计时（注册与验证码登录共用） ---- */
+      const sendBtn = el.querySelector('[data-action="send-code"]');
+      let countdownTimer = null;
+
+      function startCountdown(seconds) {
+        clearInterval(countdownTimer);
+        let left = seconds;
+        sendBtn.disabled = true;
+        sendBtn.textContent = `${left}s 后可重发`;
+        countdownTimer = setInterval(() => {
+          left -= 1;
+          if (left <= 0) {
+            clearInterval(countdownTimer);
+            sendBtn.disabled = false;
+            sendBtn.textContent = '获取验证码';
+          } else {
+            sendBtn.textContent = `${left}s 后可重发`;
+          }
+        }, 1000);
+      }
+
       /* 标签切换 */
       el.querySelectorAll('.cloud-tab').forEach((tab) => {
         tab.addEventListener('click', () => {
@@ -439,11 +505,16 @@
         const email = el.querySelector('.cloud-email-input').value.trim();
         const pw = el.querySelector('.cloud-pass-input').value;
         if (!email) { s.textContent = '请填写邮箱'; return; }
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { s.textContent = '邮箱格式不对，请检查'; return; }
         const pwErr = checkPassword(pw);
         if (pwErr) { s.textContent = pwErr; return; }
+        /* 同样受频率限制 */
+        const denied = checkSendRate(email);
+        if (denied) { s.textContent = denied; return; }
         s.textContent = '正在发送验证码…';
         try {
           signUpRes = await signUp(email, pw);
+          recordSend(email);
           s.textContent = '验证码已发送到邮箱，请查收后输入。';
           /* 切到验证码面板 */
           el.querySelector('[data-panel="code"]').hidden = false;
@@ -453,23 +524,63 @@
           /* 显示登录按钮，切换为注册模式 */
           el.querySelector('[data-action="code-confirm"]').hidden = false;
           el.querySelector('[data-action="code-confirm"]').dataset.mode = 'signup';
+          const codeInput = el.querySelector('.cloud-code-input');
+          if (codeInput) codeInput.focus();
+          startCountdown(60);
         } catch (e) { s.textContent = friendlyError(e); }
       });
 
-      /* 邮箱验证码登录：发验证码 */
-      el.querySelector('[data-action="send-code"]').addEventListener('click', async () => {
+      /* 邮箱验证码登录：发验证码（带限流 + 60 秒倒计时） */
+      sendBtn.addEventListener('click', async () => {
         const s = status();
         const email = el.querySelector('.cloud-email-input').value.trim();
         if (!email) { s.textContent = '请先填写邮箱'; return; }
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { s.textContent = '邮箱格式不对，请检查'; return; }
+
+        /* 本地限流：同邮箱 60 秒冷却、每日上限 */
+        const denied = checkSendRate(email);
+        if (denied) { s.textContent = denied; return; }
+
         s.textContent = '正在发送验证码…';
+        sendBtn.disabled = true;
         try {
           verificationInfo = await sendEmailCode(email);
           signUpRes = null;
-          s.textContent = '验证码已发送，请查收邮件。';
+          recordSend(email);
+          s.textContent = '验证码已发送，请查收邮件（含垃圾箱）。';
           el.querySelector('[data-action="code-confirm"]').hidden = false;
           el.querySelector('[data-action="code-confirm"]').dataset.mode = 'signin';
-        } catch (e) { s.textContent = friendlyError(e); }
+          /* 自动聚焦到验证码输入框 */
+          const codeInput = el.querySelector('.cloud-code-input');
+          if (codeInput) codeInput.focus();
+          startCountdown(60);
+        } catch (e) {
+          sendBtn.disabled = false;
+          s.textContent = friendlyError(e);
+        }
       });
+
+      /* 验证码输入框：只收数字 + 粘贴自动提取 + 满 6 位自动提交 */
+      const codeInputEl = el.querySelector('.cloud-code-input');
+      if (codeInputEl) {
+        codeInputEl.addEventListener('input', () => {
+          codeInputEl.value = codeInputEl.value.replace(/\D/g, '').slice(0, 6);
+        });
+        codeInputEl.addEventListener('paste', (e) => {
+          const text = (e.clipboardData || window.clipboardData).getData('text') || '';
+          const digits = text.replace(/\D/g, '').slice(0, 6);
+          if (digits) {
+            e.preventDefault();
+            codeInputEl.value = digits;
+          }
+        });
+        codeInputEl.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            el.querySelector('[data-action="code-confirm"]').click();
+          }
+        });
+      }
 
       /* 验证码确认：根据 mode 走注册或登录 */
       el.querySelector('[data-action="code-confirm"]').addEventListener('click', async () => {
@@ -489,7 +600,12 @@
             return;
           }
           renderAuthUI();
-        } catch (e) { s.textContent = friendlyError(e); }
+        } catch (e) {
+          s.textContent = friendlyError(e);
+          /* 验证码错误时清空输入框，方便重输 */
+          const ci = el.querySelector('.cloud-code-input');
+          if (ci) { ci.value = ''; ci.focus(); }
+        }
       });
     }
   }
