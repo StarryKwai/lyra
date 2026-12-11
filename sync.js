@@ -29,8 +29,12 @@
   }
 
   function splitRepo(repo) {
-    const m = String(repo || '').trim().match(/^([\w.-]+)\/([\w.-]+)$/);
-    if (!m) throw new Error('仓库要写成 owner/repo');
+    const raw = String(repo == null ? '' : repo).trim();
+    const m = raw.match(/^([\w.-]+)\/([\w.-]+)$/);
+    if (!m) {
+      /* 把实际拿到的值回显出来，便于判断是「空」还是「格式错」 */
+      throw new Error('仓库格式不对：当前值是「' + raw + '」。应为 用户名/仓库名，例如 zhangsan/my-notes');
+    }
     return { owner: m[1], name: m[2] };
   }
 
