@@ -263,17 +263,36 @@ async function fetchRemoteWorks() {
   const branch = cfg.branch || 'main';
   const RAW = 'https://raw.githubusercontent.com';
   const CDN = 'https://cdn.jsdelivr.net/gh';
-  const urls = [`${RAW}/${cfg.repo}/${branch}/${path}/library.json`];
-  if (!cfg.token) urls.push(`${CDN}/${cfg.repo}@${branch}/${path}/library.json`);
 
   let payload = null;
-  for (const url of urls) {
+
+  /* 私有仓库：raw / jsDelivr 都读不到，必须走 GitHub API 带令牌 */
+  if (cfg.token) {
     try {
-      const r = await fetch(url, { signal: AbortSignal.timeout(6000) });
-      if (!r.ok) continue;
-      const p = await r.json();
-      if (p && Array.isArray(p.works)) { payload = p; break; }
-    } catch { /* try next */ }
+      const api = `https://api.github.com/repos/${cfg.repo}/contents/${path}/library.json?ref=${encodeURIComponent(branch)}`;
+      const r = await fetch(api, {
+        headers: { accept: 'application/vnd.github.raw+json', authorization: 'Bearer ' + cfg.token },
+        signal: AbortSignal.timeout(8000),
+      });
+      if (r.ok) {
+        const p = JSON.parse(await r.text());
+        if (p && Array.isArray(p.works)) payload = p;
+      }
+    } catch { /* 落到公开仓库路径 */ }
+  }
+
+  /* 公开仓库：raw → jsDelivr 兜底 */
+  if (!payload) {
+    const urls = [`${RAW}/${cfg.repo}/${branch}/${path}/library.json`];
+    if (!cfg.token) urls.push(`${CDN}/${cfg.repo}@${branch}/${path}/library.json`);
+    for (const url of urls) {
+      try {
+        const r = await fetch(url, { signal: AbortSignal.timeout(6000) });
+        if (!r.ok) continue;
+        const p = await r.json();
+        if (p && Array.isArray(p.works)) { payload = p; break; }
+      } catch { /* try next */ }
+    }
   }
   if (!payload) return;
 

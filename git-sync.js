@@ -1,0 +1,382 @@
+/* Lyra · 仓库同步（全页面通用）
+   首页 / 作品页 / 说明页没有 app.js，所以这里自带一套轻量实现：
+   直接从 IndexedDB 读数据 → 转 markdown → 推 GitHub，不依赖写作台的 state。
+   写作台仍走 app.js 的完整流程（有冲突询问、快照等）。
+   这个模块只负责：测试连接、推送、拉取、解绑、清除本地缓存。 */
+
+(function () {
+  'use strict';
+
+  const HEAD_MD = { h: '## ', h1: '## ', h2: '### ', h3: '#### ' };
+  const DB_NAME = 'lyra';
+  const DB_VER = 2;
+
+  /* ---------- 小工具 ---------- */
+  const $ = (s) => document.querySelector(s);
+  const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  const now = () => Date.now();
+
+  function countWords(s) {
+    if (!s) return 0;
+    if (/^!\[[^\]]*\]\([^)]+\)\s*$/.test(s.trim())) return 0;
+    const cjk = (s.match(/[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]/g) || []).length;
+    const latin = (s.replace(/[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]/g, ' ').match(/[A-Za-z0-9]+/g) || []).length;
+    return cjk + latin;
+  }
+
+  const yamlStr = (s) => '"' + String(s || '').replace(/\\/g, '\\\\').replace(/"/g, '\\"') + '"';
+
+  function blocksToMd(blocks) {
+    return blocks
+      .map((b) => {
+        if (b.type === 'hr') return '---';
+        if (b.type === 'img') return (b.md || '').trim();
+        if (!(b.md || '').trim()) return '';
+        if (HEAD_MD[b.type]) return HEAD_MD[b.type] + b.md;
+        if (b.type === 'quote') return b.md.split('\n').map((l) => '> ' + l).join('\n');
+        if (b.type === 'note') return '※ ' + b.md;
+        return b.md.replace(/\n/g, '  \n');
+      })
+      .filter(Boolean)
+      .join('\n\n');
+  }
+
+  function frontMatter(w, bs, groups) {
+    const d = new Date(w.createdAt || now());
+    const pad = (n) => String(n).padStart(2, '0');
+    const words = bs ? bs.reduce((n, b) => n + countWords(b.md), 0) : 0;
+    const cat = w.groupId ? ((groups || []).find((g) => g.id === w.groupId) || {}).name || '' : '';
+    return [
+      '---',
+      `title: ${yamlStr(w.title || '无题')}`,
+      `author: ${yamlStr(w.author || '')}`,
+      `created: ${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`,
+      `updated: ${new Date(w.updatedAt || now()).toISOString().slice(0, 10)}`,
+      `words: ${words}`,
+      `slug: ${w.slug || ''}`,
+      `categories: ${cat ? '[' + yamlStr(cat) + ']' : '[]'}`,
+      `tags: []`,
+      '---',
+      '',
+    ].join('\n');
+  }
+
+  function parseFrontMatter(text) {
+    const out = { meta: {}, body: text };
+    const m = String(text).match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?/);
+    if (!m) return out;
+    m[1].split(/\r?\n/).forEach((line) => {
+      const i = line.indexOf(':');
+      if (i < 0) return;
+      const k = line.slice(0, i).trim();
+      let v = line.slice(i + 1).trim();
+      if (v.startsWith('"') && v.endsWith('"')) v = v.slice(1, -1).replace(/\\"/g, '"').replace(/\\\\/g, '\\');
+      out.meta[k] = v;
+    });
+    out.body = text.slice(m[0].length);
+    return out;
+  }
+
+  function parseMdDoc(text) {
+    const { meta, body } = parseFrontMatter(text);
+    const blocks = [];
+    const lines = body.replace(/\r\n?/g, '\n').split('\n');
+    let buf = [];
+    const flush = () => {
+      if (!buf.length) return;
+      const md = buf.join('\n').replace(/\s+$/, '');
+      if (md.trim()) blocks.push({ type: 'p', md: md.replace(/ {2}\n/g, '\n') });
+      buf = [];
+    };
+    lines.forEach((line) => {
+      if (!line.trim()) { flush(); return; }
+      if (/^\s*([-*_])\1{2,}\s*$/.test(line)) { flush(); blocks.push({ type: 'hr', md: '' }); return; }
+      const h = line.match(/^\s{0,3}(#{1,4})\s+(.*)$/);
+      if (h) {
+        flush();
+        const lv = Math.min(3, Math.max(1, h[1].length - 1));
+        blocks.push({ type: 'h' + (lv || 1), md: h[2].trim() });
+        return;
+      }
+      const q = line.match(/^\s*>\s?(.*)$/);
+      if (q) { flush(); blocks.push({ type: 'quote', md: q[1] }); return; }
+      const n = line.match(/^※\s?(.*)$/);
+      if (n) { flush(); blocks.push({ type: 'note', md: n[1] }); return; }
+      const im = line.match(/^!\[([^\]]*)\]\(([^)]+)\)\s*$/);
+      if (im) { flush(); blocks.push({ type: 'img', md: line.trim() }); return; }
+      buf.push(line);
+    });
+    flush();
+    return { title: meta.title || '', slug: meta.slug || '', blocks };
+  }
+
+  /* ---------- IndexedDB ---------- */
+  function openDB() {
+    return new Promise((res, rej) => {
+      let settled = false;
+      const finish = (fn, v) => { if (!settled) { settled = true; fn(v); } };
+      const r = indexedDB.open(DB_NAME, DB_VER);
+      r.onsuccess = () => finish(res, r.result);
+      r.onerror = () => finish(rej, r.error);
+      r.onblocked = () => console.warn('[Lyra] IndexedDB 被其他标签页占用');
+      setTimeout(() => finish(rej, new Error('数据库打开超时')), 8000);
+    });
+  }
+
+  const getAll = (db, store) =>
+    new Promise((res, rej) => {
+      if (!db.objectStoreNames.contains(store)) return res([]);
+      const tx = db.transaction(store);
+      const q = tx.objectStore(store).getAll();
+      q.onsuccess = () => res(q.result || []);
+      q.onerror = () => rej(q.error);
+    });
+
+  const putAll = (db, store, rows) =>
+    new Promise((res, rej) => {
+      if (!db.objectStoreNames.contains(store) || !rows.length) return res();
+      const tx = db.transaction(store, 'readwrite');
+      const s = tx.objectStore(store);
+      rows.forEach((r) => s.put(r));
+      tx.oncomplete = () => res();
+      tx.onerror = () => rej(tx.error);
+    });
+
+  /* ---------- 状态提示 ---------- */
+  function setStatus(text, kind, hint) {
+    const el = $('#syncModalStatus');
+    if (el) {
+      el.hidden = false;
+      el.dataset.kind = kind || 'info';
+      el.textContent = text + (hint ? ' · ' + hint : '');
+    }
+    const s = $('#syncState');
+    if (s) s.textContent = text;
+  }
+
+  /* ---------- 通用确认（用页面上已有的 askModal 或 confirm） ---------- */
+  function ask(title, text, okText) {
+    const box = $('#askModal');
+    if (!box || !$('#askYes')) return Promise.resolve(window.confirm(text || title));
+    return new Promise((res) => {
+      $('#askTitle').textContent = title || '确认';
+      if ($('#askText')) { $('#askText').textContent = text || ''; $('#askText').hidden = !text; }
+      $('#askYes').textContent = okText || '确定';
+      box.hidden = false;
+      const done = (v) => {
+        box.hidden = true;
+        $('#askYes').onclick = null;
+        if ($('#askNo')) $('#askNo').onclick = null;
+        box.onclick = null;
+        res(v);
+      };
+      $('#askYes').onclick = () => done(true);
+      if ($('#askNo')) $('#askNo').onclick = () => done(false);
+      box.onclick = (e) => { if (e.target === box) done(false); };
+    });
+  }
+
+  /* ---------- 业务 ---------- */
+  const GH = () => window.LyraGitHub;
+
+  async function collectFiles() {
+    const db = await openDB();
+    try {
+      const works = (await getAll(db, 'works')).filter((w) => !w.deletedAt);
+      const blocks = await getAll(db, 'blocks');
+      const groups = await getAll(db, 'groups');
+      const snaps = await getAll(db, 'snapshots');
+      const byWork = {};
+      blocks.forEach((b) => { (byWork[b.workId] = byWork[b.workId] || []).push(b); });
+      const cfg = GH().cfgGet();
+      const prefix = cfg.path || 'lyra';
+      const files = works.map((w) => {
+        const bs = (byWork[w.id] || []).sort((a, b) => (a.order || 0) - (b.order || 0));
+        return { path: `${prefix}/works/${w.slug || w.id}.md`, content: frontMatter(w, bs, groups) + blocksToMd(bs) };
+      });
+      files.push({
+        path: `${prefix}/library.json`,
+        content: JSON.stringify({ app: 'lyra', version: 1, exportedAt: new Date().toISOString(), works, blocks, snapshots: snaps, groups }, null, 2),
+      });
+      return { files, prefix };
+    } finally {
+      db.close();
+    }
+  }
+
+  async function test() {
+    const r = await GH().test();
+    setStatus(`✅ 连接正常：${r.repo}${r.private ? '（私有）' : ''} · 分支 ${r.branch} · 远端 ${r.sha.slice(0, 7)}`, 'ok');
+    return r;
+  }
+
+  async function push() {
+    const cfg = GH().cfgGet();
+    if (!cfg.repo) throw new Error('先填仓库 owner/repo');
+    if (!cfg.token) throw new Error('推送需要 GitHub 令牌');
+    setStatus('读取本地…');
+    const { files, prefix } = await collectFiles();
+    setStatus('上传中…');
+    const head = await GH().headSha();
+    const tree = await GH().treeOf(head.sha);
+    const mine = new Set(files.map((f) => f.path));
+    const deletes = tree
+      .filter((t) => t.type === 'blob' && t.path.startsWith(prefix + '/works/') && t.path.endsWith('.md') && !mine.has(t.path))
+      .map((t) => t.path);
+    const res = await GH().commit(files, deletes, `Lyra 备份 ${new Date().toLocaleString('zh-CN')} · ${files.length} 个文件`, { parentSha: head.sha });
+    GH().cfgSet({ lastSha: res.sha, lastAt: Date.now() });
+    setStatus(`✅ 已推送 ${res.files} 个文件${res.deletes ? '，删除 ' + res.deletes + ' 个' : ''} · 提交 ${res.sha.slice(0, 7)}`, 'ok');
+    return res;
+  }
+
+  async function pull() {
+    const cfg = GH().cfgGet();
+    if (!cfg.repo) throw new Error('先填仓库 owner/repo');
+    setStatus('读取远端…');
+    const head = await GH().headSha();
+    const tree = await GH().treeOf(head.sha);
+    const prefix = cfg.path || 'lyra';
+    const lib = tree.find((t) => t.type === 'blob' && t.path === `${prefix}/library.json`);
+    let payload = null;
+
+    if (lib) {
+      payload = JSON.parse(await GH().readBlob(lib.sha));
+    } else {
+      const mds = tree.filter((t) => t.type === 'blob' && t.path.startsWith(prefix + '/works/') && t.path.endsWith('.md'));
+      if (!mds.length) throw new Error(`远端 ${prefix}/ 下没有找到 Lyra 备份`);
+      payload = { works: [], blocks: [], groups: [] };
+      for (const f of mds) {
+        const doc = parseMdDoc(await GH().readBlob(f.sha));
+        const w = { id: uid(), slug: doc.slug || f.path.split('/').pop().replace(/\.md$/, ''), title: doc.title || '无题', author: '', createdAt: now(), updatedAt: now() };
+        payload.works.push(w);
+        doc.blocks.forEach((b, i) => payload.blocks.push({ id: uid(), workId: w.id, type: b.type, md: b.md, order: i, tags: [], status: 'draft', createdAt: now(), updatedAt: now() }));
+      }
+    }
+
+    const n = (payload.works || []).filter((w) => !w.deletedAt).length;
+    const ok = await ask('用远端覆盖本机', `远端有 ${n} 篇作品，提交 ${head.sha.slice(0, 7)}。本机现有的作品、分类与快照都会被替换。建议先导出一份备份。`, '覆盖本机');
+    if (!ok) { setStatus('已取消'); return; }
+
+    const db = await openDB();
+    try {
+      await putAll(db, 'groups', payload.groups || []);
+      await putAll(db, 'works', payload.works || []);
+      await putAll(db, 'blocks', payload.blocks || []);
+      await putAll(db, 'snapshots', payload.snapshots || []);
+    } finally {
+      db.close();
+    }
+    setStatus(`✅ 已从远端拉取 ${n} 篇作品，正在刷新…`, 'ok');
+    setTimeout(() => location.reload(), 800);
+  }
+
+  async function unbind() {
+    const cfg = GH().cfgGet();
+    if (!cfg.repo) { setStatus('还没有绑定仓库', 'fail'); return; }
+    const ok = await ask('解绑仓库', `将清除本机的同步配置（${cfg.repo}）。本机作品不会丢失，只是断开与 GitHub 的连接。`, '解绑');
+    if (!ok) return;
+    GH().cfgSet({ repo: '', branch: '', path: 'lyra', token: '', lastSha: '' });
+    const ghRepo = $('#ghRepo'); if (ghRepo) ghRepo.value = '';
+    const ghBranch = $('#ghBranch'); if (ghBranch) ghBranch.value = '';
+    const ghToken = $('#ghToken'); if (ghToken) ghToken.value = '';
+    const bound = $('#githubBound'); if (bound) bound.hidden = true;
+    const ub = $('#btnUnbind'); if (ub) ub.hidden = true;
+    setStatus('已解绑仓库', 'ok');
+  }
+
+  async function clearCache() {
+    const ok = await ask('清除本地缓存', '将清空本机浏览器里的全部稿件、快照和设置，无法恢复。如果绑定了仓库，清空后可以「拉取」找回远端的稿子。', '清空');
+    if (!ok) return;
+    const del = indexedDB.deleteDatabase(DB_NAME);
+    del.onsuccess = () => {
+      localStorage.removeItem('lyra/ui');
+      localStorage.removeItem('lyra/today');
+      setStatus('已清空，正在刷新…', 'ok');
+      setTimeout(() => location.reload(), 600);
+    };
+    del.onerror = () => setStatus('清除失败，请刷新后重试', 'fail');
+  }
+
+  /* ---------- 回填表单 + 显示已绑信息 ---------- */
+  function fillForm() {
+    if (!GH()) return;
+    const c = GH().cfgGet();
+    if ($('#ghRepo')) $('#ghRepo').value = c.repo || '';
+    if ($('#ghBranch')) $('#ghBranch').value = c.branch || '';
+    if ($('#ghPath')) $('#ghPath').value = c.path || 'lyra';
+    if ($('#ghToken')) $('#ghToken').value = c.token || '';
+    const bound = $('#githubBound');
+    if (bound) {
+      bound.hidden = !c.repo;
+      const n = $('#githubRepoName'); if (n) n.textContent = c.repo || '';
+      const p = $('#githubRepoPath'); if (p) p.textContent = (c.branch || 'main') + (c.path ? ' / ' + c.path : '');
+    }
+    const ub = $('#btnUnbind'); if (ub) ub.hidden = !c.repo;
+  }
+
+  /* ---------- 绑定按钮（仅当写作台没有绑定时接管） ---------- */
+  function bindButtons() {
+    /* 写作台有 app.js，由它绑定；这里只在没有 app.js 的页面生效 */
+    if (window.__lyraOpenSync) return;
+
+    const on = (sel, fn) => {
+      const el = $(sel);
+      if (!el) return;
+      el.addEventListener('click', async (e) => {
+        e.preventDefault();
+        const btn = e.currentTarget;
+        const preset = btn.textContent;
+        try {
+          if (btn.id !== 'btnPush' && btn.id !== 'btnPull') { btn.disabled = true; btn.textContent = '…'; }
+          await fn();
+        } catch (err) {
+          const msg = String(err && err.message || err);
+          let friendly = msg;
+          if (/404|Not Found/.test(msg)) friendly = '找不到仓库或令牌无权访问：检查仓库名大小写、令牌是否勾选该仓库、Contents 是否 Read and write。';
+          else if (/401/.test(msg)) friendly = '令牌无效或已过期，请重新生成。';
+          else if (/403/.test(msg)) friendly = '权限不足：令牌需要 Contents → Read and write。';
+          else if (/Failed to fetch/.test(msg)) friendly = '网络连接失败，无法访问 GitHub。';
+          setStatus('❌ ' + friendly, 'fail');
+        } finally {
+          btn.disabled = false;
+          btn.textContent = preset;
+        }
+      });
+    };
+
+    on('#btnSyncTest', test);
+    on('#btnPush', push);
+    on('#btnPull', pull);
+    on('#btnUnbind', unbind);
+    on('#btnClearCache', clearCache);
+    on('#btnSyncCfg', async () => {
+      const repo = ($('#ghRepo') || {}).value || '';
+      const branch = ($('#ghBranch') || {}).value || '';
+      const path = ($('#ghPath') || {}).value || 'lyra';
+      const token = ($('#ghToken') || {}).value || '';
+      GH().cfgSet({ repo: repo.trim(), branch: branch.trim() || 'main', path: path.trim().replace(/^\/+|\/+$/g, '') || 'lyra', token: token.trim() });
+      fillForm();
+      setStatus('配置已保存', 'ok');
+    });
+    on('#btnRead', async () => {
+      const c = GH().cfgGet();
+      if (!c.repo) throw new Error('先填仓库 owner/repo');
+      const q = new URLSearchParams({ repo: c.repo, branch: c.branch || 'main', path: c.path || 'lyra' });
+      window.open('read.html?' + q.toString(), '_blank', 'noopener');
+    });
+  }
+
+  function init() {
+    if (!GH()) return;
+    bindButtons();
+    window.__lyraFillGithubForm = fillForm;
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+
+  window.LyraGitSync = { fillForm, test, push, pull, unbind, clearCache };
+})();

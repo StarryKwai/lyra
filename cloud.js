@@ -592,6 +592,8 @@
             window.__lyraOpenSync();
           } else if (syncModal) {
             syncModal.hidden = false;
+            /* 其他页面用 git-sync.js 的回填 */
+            if (typeof window.__lyraFillGithubForm === 'function') window.__lyraFillGithubForm();
           }
           refreshGithubBound();
           renderAuthUI();
